@@ -1,0 +1,1 @@
+What if a textbook showed the questions connecting every idea? A-haPath lets educators draft a prerequisite path and learners follow it. Try the professor studio: https://a-hapath.vercel.app/classroom.html

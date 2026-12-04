@@ -57,3 +57,7 @@ Verification: 69 tests passed, TypeScript and browser JavaScript syntax passed. 
 ## Codex — student prerequisite map redesign (2026-12-03)
 
 Codex replaced the floating Three.js graph presentation with a flat, left-to-right prerequisite tree. It added depth colors, directional branch lines, visible labels, node dragging, map panning and zoom, and a Reset map control. The existing prerequisite metadata and question connectors provide structure and hover questions. This is Codex work, not a new Kiro credit claim. TypeScript check, 69 tests, static build, JavaScript syntax, and desktop/mobile local browser checks passed.
+
+## Codex — dot-only graph and brag production brief (2026-12-03)
+
+Codex changed the student graph's labeled cards into colored dots. Concept title and short text now appear on hover or keyboard focus, while visible connectors keep vector arrows. The user requested the brag workflow; Codex wrote the grounded 20-second storyboard, composition brief, and share copy under `brag-output/`. No video was rendered because FFmpeg and Hyperframes were unavailable locally. This work did not consume verified Kiro credits.

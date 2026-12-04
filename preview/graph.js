@@ -13,7 +13,7 @@ export function createGraph(canvas, labels, onChoose, onBackground) {
   const palette = ['#5d6f82', '#47849a', '#5476ac', '#7765a7', '#9a6499', '#9b7265'];
   const title = document.createElement('div');
   title.className = 'tree-heading';
-  title.innerHTML = '<span>YOUR LEARNING PATH</span><strong>Ideas build on ideas.</strong><small>Follow a question or open a concept to explore.</small>';
+  title.innerHTML = '<span>YOUR LEARNING PATH</span><strong>Ideas build on ideas.</strong><small>Hover a dot to see its concept. Follow an arrow to explore.</small>';
   stage.append(title);
   const legend = document.createElement('div');
   legend.className = 'tree-legend';
@@ -81,7 +81,7 @@ export function createGraph(canvas, labels, onChoose, onBackground) {
       if (link.connector) hit.addEventListener('click', e => { e.stopPropagation(); onChoose(link.to.id); });
       svg.append(hit);
       const arrow = document.createElementNS('http://www.w3.org/2000/svg', 'path');
-      arrow.setAttribute('d', `M ${b.x - 15} ${b.y - 5} L ${b.x - 6} ${b.y} L ${b.x - 15} ${b.y + 5}`);
+      arrow.setAttribute('d', `M ${b.x - 38} ${b.y - 6} L ${b.x - 27} ${b.y} L ${b.x - 38} ${b.y + 6}`);
       arrow.classList.add('tree-arrow');
       arrow.style.stroke = palette[Math.min(link.to.level, palette.length - 1)];
       svg.append(arrow);
@@ -107,8 +107,7 @@ export function createGraph(canvas, labels, onChoose, onBackground) {
     for (const concept of book.concepts) {
       const el = document.createElement('button'); el.type = 'button'; el.className = 'tree-concept';
       const dot = document.createElement('span'); dot.className = 'tree-concept-dot'; dot.setAttribute('aria-hidden', 'true');
-      const text = document.createElement('span'); text.className = 'tree-concept-title'; text.textContent = concept.title;
-      el.append(dot, text); el.setAttribute('aria-label', concept.title);
+      el.append(dot); el.setAttribute('aria-label', concept.title);
       const node = {id: concept.id, concept, level: depths.get(concept.id), el, x: 0, y: 0}; nodes.push(node);
       el.addEventListener('click', e => { e.stopPropagation(); if (!moved) onChoose(node.id); moved = false; });
       el.addEventListener('pointerdown', e => { e.stopPropagation(); moved = false; pointer = {id: e.pointerId, x: e.clientX, y: e.clientY, node}; el.setPointerCapture(e.pointerId); });

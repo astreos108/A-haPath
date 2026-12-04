@@ -45,3 +45,13 @@
 .tree-concept.visited{background:#f4f8fb}
 @media(max-width:800px){.tree-heading{top:79px;left:205px;right:10px}.tree-heading span{font-size:8px}.tree-heading strong{font-size:16px}.tree-heading small{display:none}.tree-legend{bottom:82px}}
 @media(max-width:800px){.tree-active .tree-heading::after{content:"Drag open space to see more →";font-size:11px;font-weight:600;color:#526b84}}
+/* Concepts are actual graph vertices; names live in the hover and focus preview. */
+.tree-concept,.tree-concept:hover{width:48px;height:48px;min-width:48px;max-width:48px;padding:6px;justify-content:center;border:0;border-radius:50%;background:transparent;box-shadow:none;backdrop-filter:none;-webkit-backdrop-filter:none;transform:translate(-24px,-50%)}
+.tree-concept:hover{background:#ffffffa8;box-shadow:0 0 0 7px #ffffff7a;transform:translate(-24px,-50%) scale(1.14)}
+.tree-concept-dot{width:27px;height:27px;border:5px solid #fff;box-shadow:0 0 0 2px var(--node-color),0 3px 10px #0002}
+.tree-concept.visited,.tree-concept.current{background:transparent;border:0;box-shadow:none}
+.tree-concept.visited .tree-concept-dot{box-shadow:0 0 0 2px var(--node-color),0 0 0 7px #b9cbd999}
+.tree-concept.current .tree-concept-dot{background:#fff;border:7px solid var(--node-color);box-shadow:0 0 0 3px #fff,0 0 0 6px var(--node-color),0 4px 14px #0002}
+.tree-link{stroke-width:2.5;stroke-opacity:.63}
+.tree-arrow{stroke-width:2.5}
+@media(max-width:800px){.tree-concept,.tree-concept:hover{min-width:48px;max-width:48px;width:48px;height:48px}.tree-concept-dot{width:27px;height:27px}}

@@ -13,7 +13,7 @@ npm run preview
 
 Open http://localhost:4173, including in T3’s side browser.
 
-The app has a Three.js concept graph behind three floating white panels, 8 biology and 6 math concepts, actual connector traversal history, selection-based notes and Ask, persisted notes and highlight restoration, and a server-side AI provider boundary. Click the surrounding graph or Explore map to see your path. Drag to orbit and scroll in map mode to zoom. Motion respects the system preference and can be paused.
+The app has a two-dimensional prerequisite skill tree with colored nodes and directional connectors, 8 biology and 6 math concepts, exact connector traversal history, selection-based notes and Ask, persisted notes and highlight restoration, and a server-side AI provider boundary. Hover or focus a dot to inspect its concept; select it to read. Drag open space to pan, scroll to zoom, and use Reset map to return to the authored layout.
 
 ## AI connection
 
