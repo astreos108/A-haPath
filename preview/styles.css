@@ -55,3 +55,139 @@
 .tree-link{stroke-width:2.5;stroke-opacity:.63}
 .tree-arrow{stroke-width:2.5}
 @media(max-width:800px){.tree-concept,.tree-concept:hover{min-width:48px;max-width:48px;width:48px;height:48px}.tree-concept-dot{width:27px;height:27px}}
+
+/* Editorial map hierarchy: levels have names, concepts have concise captions. */
+#graph-stage{background:#f6f8fa}
+#graph-stage::before{background-image:none}
+.tree-heading{top:88px;left:300px;max-width:690px}
+.tree-heading span{font-size:10px;color:#667b8e;letter-spacing:.16em}
+.tree-heading strong{font-size:clamp(22px,2.4vw,34px);font-weight:680;line-height:1.16;letter-spacing:-.04em;max-width:680px}
+.tree-heading small{font-size:12px;color:#6c7882;margin-top:4px}
+.tree-tiers{position:absolute;inset:0;pointer-events:none;display:none}
+.tree-active .tree-tiers{display:block}
+.tree-tier{position:absolute;top:31%;transform:translateX(-50%);width:130px;text-align:center;font-size:10px;font-weight:750;letter-spacing:.16em;color:#768493}
+.tree-tier::after{content:"";display:block;margin:10px auto 0;width:1px;height:min(380px,44vh);background:linear-gradient(#aebbc64a,#aebbc61a,transparent)}
+.tree-concept,.tree-concept:hover{width:132px;height:88px;min-width:132px;max-width:132px;display:flex;flex-direction:column;gap:8px;align-items:center;justify-content:center;padding:0;border-radius:0;transform:translate(-50%,-34%);background:none;box-shadow:none}
+.tree-concept:hover{transform:translate(-50%,-34%);background:none;box-shadow:none}
+.tree-concept-dot{width:25px;height:25px;flex:none;border:5px solid #fff;box-shadow:0 0 0 2px var(--node-color),0 2px 7px #0002}
+.tree-concept:hover .tree-concept-dot,.tree-concept:focus-visible .tree-concept-dot{box-shadow:0 0 0 3px var(--node-color),0 0 0 9px #a9bdd44a,0 4px 10px #0002}
+.tree-node-caption{display:block;max-width:128px;color:#364654;font-size:11px;font-weight:580;line-height:1.25;text-align:center;text-wrap:balance}
+.tree-concept.current .tree-node-caption{color:#1e3954;font-weight:760}
+.tree-concept.visited,.tree-concept.current{background:none;box-shadow:none}
+.tree-link{stroke:#98a8b8;stroke-width:1.7;stroke-opacity:.8}
+.tree-link.is-followed{stroke:#486b92;stroke-width:2.6;stroke-opacity:1;stroke-dasharray:none;animation:none}
+.tree-arrow{stroke:#73889d!important;stroke-width:1.8}
+.tree-legend{bottom:97px;right:35px}
+@media(max-width:800px){.tree-heading{left:205px;top:82px;right:10px}.tree-heading strong{font-size:17px}.tree-tiers .tree-tier{top:26%;font-size:8px;width:100px}.tree-concept,.tree-concept:hover{width:106px;min-width:106px;max-width:106px;height:76px}.tree-node-caption{font-size:9px;max-width:105px}.tree-tier::after{height:48vh}.tree-legend{bottom:82px;right:12px}}
+/* Library index and reading sheet */
+.map-mode .library{border-radius:0;border:0;border-right:1px solid #d9d7d3;box-shadow:none;background:#faf9f6;backdrop-filter:none;top:0;left:0;bottom:0;width:248px;padding:40px 22px 28px}
+.library .panel-title{font-size:34px;line-height:1.05;letter-spacing:-.065em}
+.library .book-switch{border-top:2px solid #242322;border-bottom:1px solid #bbb9b4;margin:25px 0 18px;gap:0}
+.library .book-switch button{border:0;border-radius:0;padding:13px 4px;font-weight:600}
+.library .book-switch [aria-pressed=true]{background:transparent;color:#201e1b}
+.library .book-switch [aria-pressed=true]::after{content:'●';float:right;color:#b8541b}
+.library>details{padding:11px 0;border-bottom:1px solid #d9d7d3;font-size:14px}
+.library .library-bottom{font-variant-numeric:tabular-nums}
+#library-toggle{display:none}
+body:not(.map-mode) #graph-stage{filter:blur(14px);opacity:.3;pointer-events:none}
+body:not(.map-mode) .workspace{isolation:isolate}
+body:not(.map-mode) .reader{animation:sheet-in .36s cubic-bezier(.2,.72,.24,1);background:#fffefa}
+@keyframes sheet-in{from{transform:translateY(52px);opacity:.15}to{transform:translateY(0);opacity:1}}
+body:not(.map-mode) #ask-bar,body:not(.map-mode) #motion-toggle{display:none}
+#ask-bar{background:linear-gradient(150deg,#ffffff94,#ffffff50);backdrop-filter:blur(22px) saturate(1.3);-webkit-backdrop-filter:blur(22px) saturate(1.3);gap:8px;padding:6px 9px 6px 20px}
+#map-question{width:100%;min-width:0;background:none;border:0;font:inherit;outline:none;color:#201e1d}
+#ask-bar:focus-within{outline:2px solid #766098;outline-offset:2px}
+#ask-bar>button{width:44px;height:44px;flex:none;border-radius:50%;padding:0;background:#292729;color:white;font-size:20px}
+#map-suggestions{position:absolute;bottom:calc(100% + 8px);left:0;right:0;background:#fffefa;border:1px solid #d8d5d1;border-radius:16px;padding:8px}
+#map-suggestions button{display:block;width:100%;border:0;background:transparent;text-align:left;font-size:13px}
+@media(max-width:800px){.map-mode .library{top:68px;left:12px;right:12px;bottom:auto;width:auto;padding:10px 14px;max-height:60dvh;border:1px solid #d9d7d3;border-radius:12px}.library .panel-title{font-size:21px;display:inline}.library #library-toggle{display:block;float:right;padding:2px 8px;border:0;background:none;font-size:13px}.map-mode:not(.library-expanded) .library>:not(.panel-title):not(#library-toggle){display:none}.map-mode .floating-brand{display:none}.graph-controls{left:12px;right:auto}.library-expanded .library .book-switch{clear:both}}
+@media(prefers-reduced-motion:reduce){body:not(.map-mode) .reader{animation:none}}
+@media(prefers-reduced-transparency:reduce),(prefers-contrast:more){#ask-bar{background:#fff}}
+
+/* ── 3-D skill tree ──────────────────────────────────────────────────────── */
+/* WebGL canvas sits under the SVG overlay; both fill the stage */
+#graph-stage canvas:not([hidden]){position:absolute;inset:0;width:100%!important;height:100%!important;pointer-events:none}
+/* The Three.js renderer element is inserted by graph.js, not the HTML canvas */
+
+/* Route overlay — black polyline + step dots separate from gradient edges */
+.tree-route{fill:none;stroke:#111;stroke-width:2.2;stroke-linecap:round;stroke-linejoin:round;stroke-opacity:.85;stroke-dasharray:none}
+.tree-route-dot{fill:#111;stroke:#fff;stroke-width:1.5;opacity:.9}
+.tree-route-dot.is-last{r:5.5;stroke-width:2}
+
+/* Node labels float above the WebGL canvas */
+#node-labels{position:absolute;inset:0;pointer-events:none;z-index:2}
+.tree-concept{position:absolute;z-index:2;transform:translate(-50%,-50%);display:flex;flex-direction:column;align-items:center;gap:5px;width:90px;min-width:72px;max-width:108px;padding:0;border:0;border-radius:0;background:transparent;box-shadow:none;backdrop-filter:none;-webkit-backdrop-filter:none;pointer-events:auto;touch-action:none;user-select:none;cursor:pointer}
+.tree-concept:hover,.tree-concept:focus-visible{background:transparent;box-shadow:none}
+.tree-concept-dot{width:22px;height:22px;flex:none;border-radius:50%;border:4px solid #ffffffcc;background:var(--node-color);box-shadow:0 0 0 2px var(--node-color),0 2px 8px #0003;transition:transform .15s,box-shadow .15s}
+.tree-concept:hover .tree-concept-dot,.tree-concept:focus-visible .tree-concept-dot{transform:scale(1.3);box-shadow:0 0 0 3px var(--node-color),0 0 0 8px color-mix(in srgb,var(--node-color) 25%,transparent),0 4px 12px #0004}
+.tree-concept.visited .tree-concept-dot{box-shadow:0 0 0 2.5px var(--node-color),0 0 0 7px color-mix(in srgb,var(--node-color) 20%,transparent)}
+.tree-concept.current .tree-concept-dot{background:#fff;border:5px solid var(--node-color);box-shadow:0 0 0 2px #fff,0 0 0 5px var(--node-color),0 4px 14px #0004;transform:scale(1.4)}
+.tree-node-caption{display:block;max-width:106px;color:#2b3843;font-size:10px;font-weight:580;line-height:1.3;text-align:center;text-wrap:balance;text-shadow:0 1px 3px #fff,0 0 8px #fff}
+.tree-concept.current .tree-node-caption{color:#0d1f2d;font-weight:760}
+
+/* Tier label columns */
+.tree-tiers{position:absolute;inset:0;pointer-events:none;z-index:1;display:none}
+.tree-active .tree-tiers{display:block}
+.tree-tier{position:absolute;top:28%;transform:translateX(-50%);width:110px;text-align:center;font-size:9px;font-weight:750;letter-spacing:.18em;color:#8898a8}
+.tree-tier::after{content:"";display:block;margin:9px auto 0;width:1px;height:min(340px,42vh);background:linear-gradient(#9baabb44,#9baabb11,transparent)}
+
+/* Heading */
+.tree-heading{top:86px;left:calc(248px + 30px);max-width:580px;z-index:3}
+.tree-heading span{font-size:10px;color:#667b8e;letter-spacing:.16em}
+.tree-heading strong{font-size:clamp(20px,2.2vw,32px);font-weight:680;line-height:1.15;letter-spacing:-.04em}
+.tree-heading small{font-size:11px;color:#6c7882;margin-top:3px}
+
+/* Legend */
+.tree-legend{bottom:95px;right:30px;z-index:3}
+.legend-route{display:flex;align-items:center;gap:6px}
+.legend-route-line{display:inline-block;width:18px;height:2.5px;background:#111;border-radius:2px;vertical-align:middle}
+
+/* SVG prerequisite edges sit under the labels */
+.tree-links{position:absolute;inset:0;width:100%;height:100%;overflow:visible;pointer-events:none;z-index:1}
+
+/* Depth / orbit hint when active */
+.tree-active #graph-help{display:inline;font-size:11px;color:#889;margin-left:2px}
+
+/* Mobile adaptations */
+@media(max-width:800px){
+  .tree-heading{left:calc(180px + 16px);top:80px;right:10px}
+  .tree-heading strong{font-size:16px}
+  .tree-heading small{display:none}
+  .tree-tier{top:24%;font-size:8px;width:90px}
+  .tree-tier::after{height:46vh}
+  .tree-concept{width:72px;min-width:60px;max-width:88px}
+  .tree-node-caption{font-size:9px;max-width:88px}
+  .tree-legend{bottom:80px;right:10px;gap:8px;flex-wrap:wrap;max-width:160px}
+}
+
+/* Reduced motion: freeze the orbit, keep all labels visible */
+@media(prefers-reduced-motion:reduce){
+  .tree-concept-dot{transition:none}
+}
+
+/* High-contrast: opaque backgrounds on node labels */
+@media(prefers-contrast:more){
+  .tree-node-caption{background:#fff;padding:1px 3px;border-radius:3px}
+  .tree-route{stroke:#000;stroke-width:3}
+}
+/* The projected spheres carry the color. DOM controls supply a generous, invisible hit area. */
+.tree-concept,.tree-concept:hover,.tree-concept.current,.tree-concept.visited{width:44px;height:44px;min-width:44px;max-width:44px;transform:translate(-50%,-50%);padding:0;background:none;border:0;border-radius:50%;box-shadow:none}
+.tree-concept .tree-node-caption,.tree-concept .tree-concept-dot,.tree-active .tree-tiers{display:none}
+.tree-route{fill:none;stroke:#171419;stroke-width:2.1;stroke-linejoin:round;stroke-linecap:round;pointer-events:none}
+.tree-route-dot{fill:#171419;pointer-events:none}
+.legend-route-line{width:20px;border-top:2px solid #171419}
+#graph-stage{background:radial-gradient(ellipse at 36% 45%,#ffede338,transparent 40%),radial-gradient(ellipse at 85% 62%,#ede6ff65,transparent 42%),#faf9f7}
+.tree-heading{left:clamp(272px,21vw,350px);top:90px;max-width:min(650px,55vw)}
+.tree-heading strong{font-size:clamp(23px,2.15vw,36px);font-weight:620;letter-spacing:-.045em;text-wrap:balance;color:#252329}
+.tree-active .tree-heading small{font-size:12px;letter-spacing:0;color:#68626a}
+.tree-legend{bottom:110px;left:calc(50% + 120px);right:auto;transform:translateX(-50%);white-space:nowrap}
+@media(max-width:800px){.tree-heading{left:22px;right:22px;top:133px;max-width:none}.tree-heading strong{max-width:100%;font-size:23px}.tree-active .tree-heading::after{content:none}.tree-legend{bottom:92px;left:50%;width:max-content;max-width:96vw;gap:10px}.tree-active .tree-heading small{display:none}}
+.orb,.orb:hover{pointer-events:auto;touch-action:none;position:absolute;transform:translate(-50%,-50%);width:44px;height:44px;padding:0;border:0;background:transparent;cursor:grab;border-radius:50%}
+.orb::before{content:'';display:block;width:23px;height:23px;margin:auto;border-radius:50%;background:radial-gradient(circle at 32% 25%,color-mix(in srgb,var(--orb) 63%,white),var(--orb) 58%,color-mix(in srgb,var(--orb) 79%,#302635));box-shadow:inset 0 0 0 1px #0001,0 4px 6px #50365e18}
+.orb.current::after{content:'';position:absolute;inset:5px;border-radius:50%;border:1.5px solid #252326}
+.orb:hover::before,.orb:focus-visible::before{transform:scale(1.17)}
+.orb.is-terminal::before{width:28px;height:28px}
+.map-key{width:10px;height:10px;border-radius:50%}.map-key.start{background:#ed8b41}.map-key.end{background:#7953bd}
+
+body:not(.map-mode) #reset-map{display:none}
+@media(prefers-reduced-motion:reduce){#motion-toggle{display:none}}

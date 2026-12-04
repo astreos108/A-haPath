@@ -1,144 +1,359 @@
-// A two-dimensional prerequisite map. Questions may form cycles; prerequisites may not.
+// 3-D floating skill tree.
+// Three.js camera projects the same 3-D coordinates in every browser;
+// SVG keeps gradient arrowhead edges and the student route crisp at any DPR.
+// Nodes are DOM buttons — hover/focus shows a tooltip; dragging a node moves it.
+// The student route (chronological visits, including revisits) is a black SVG
+// polyline distinct from the gradient prerequisite edges.
+// Satisfies the synchronous createGraph(canvas, labels, onChoose, onBackground) API.
+import { Vector3, PerspectiveCamera, Plane, Raycaster, Vector2 } from '/vendor/three.module.js';
+
+const NS = 'http://www.w3.org/2000/svg';
+function el(tag, attrs = {}) {
+  const e = document.createElementNS(NS, tag);
+  for (const [k, v] of Object.entries(attrs)) e.setAttribute(k, v);
+  return e;
+}
+
+// Orange (#f97316) → Purple (#7c3aed) gradient across depth levels
+const PALETTE = ['#f97316','#e96040','#d44f70','#b84b96','#9846b2','#7c3aed'];
+function nodeColor(level, max) {
+  return PALETTE[Math.min(PALETTE.length - 1, max > 0 ? Math.round(level / max * (PALETTE.length - 1)) : 0)];
+}
+
+function buildLevels(concepts) {
+  const byId = new Map(concepts.map(c => [c.id, c])), levels = new Map();
+  function visit(c, seen = new Set()) {
+    if (!c || seen.has(c.id)) return 0;
+    if (levels.has(c.id)) return levels.get(c.id);
+    const next = new Set(seen); next.add(c.id);
+    const lv = Math.max(0, ...(c.prerequisiteConceptIds || []).map(id => 1 + visit(byId.get(id), next)));
+    levels.set(c.id, lv); return lv;
+  }
+  concepts.forEach(c => visit(c)); return levels;
+}
+
 export function createGraph(canvas, labels, onChoose, onBackground) {
   const stage = canvas.parentElement;
   canvas.hidden = true;
-  const svg = document.createElementNS('http://www.w3.org/2000/svg', 'svg');
-  svg.classList.add('tree-links');
-  svg.setAttribute('aria-hidden', 'true');
+
+  // SVG layer: gradient prerequisite edges + black route overlay
+  const svg = el('svg', { class: 'tree-links', 'aria-hidden': 'true' });
+  const defs = el('defs'), wires = el('g');
+  // Route: a polyline for the path, plus a <g> of step dots for revisits
+  const routeLine = el('path', { class: 'tree-route' });
+  const routeDots = el('g', { class: 'tree-route-dots' });
+  svg.append(defs, wires, routeLine, routeDots);
   stage.insertBefore(svg, labels);
-  const tooltip = document.querySelector('#graph-tooltip');
-  const reduced = matchMedia('(prefers-reduced-motion: reduce)');
-  let book, nodes = [], links = [], selected, route = [], mode = false;
-  let paused = reduced.matches, offset = {x: 0, y: 0}, scale = 1, pointer = null, moved = false;
-  const palette = ['#5d6f82', '#47849a', '#5476ac', '#7765a7', '#9a6499', '#9b7265'];
-  const title = document.createElement('div');
-  title.className = 'tree-heading';
-  title.innerHTML = '<span>YOUR LEARNING PATH</span><strong>Ideas build on ideas.</strong><small>Hover a dot to see its concept. Follow an arrow to explore.</small>';
-  stage.append(title);
+
+  const tip = document.querySelector('#graph-tooltip');
+  const motion = matchMedia('(prefers-reduced-motion: reduce)');
+
+  // Heading and legend
+  const heading = document.createElement('div');
+  heading.className = 'tree-heading';
+  heading.innerHTML = '<span></span><strong></strong><small>Drag to orbit · scroll to zoom · select a node to read</small>';
+
   const legend = document.createElement('div');
   legend.className = 'tree-legend';
-  legend.innerHTML = '<span><i class="legend-dot is-current"></i> Current</span><span><i class="legend-dot is-visited"></i> Explored</span><span><i class="legend-dot"></i> To explore</span>';
-  stage.append(legend);
-  function depthMap(concepts) {
-    const byId = new Map(concepts.map(c => [c.id, c])), depths = new Map();
-    function visit(id, seen = new Set()) {
-      if (depths.has(id)) return depths.get(id);
-      if (seen.has(id)) return 0;
-      const next = new Set(seen); next.add(id);
-      const value = Math.max(0, ...(byId.get(id)?.prerequisiteConceptIds || []).map(parent => visit(parent, next) + 1));
-      depths.set(id, value); return value;
+  legend.innerHTML =
+    '<span><i class="legend-dot"></i> To explore</span>' +
+    '<span><i class="legend-dot is-visited"></i> Explored</span>' +
+    '<span><i class="legend-dot is-current"></i> Current</span>' +
+    '<span class="legend-route"><i class="legend-route-line"></i> Your path</span>';
+  stage.append(heading, legend);
+
+  const camera = new PerspectiveCamera(40, 1, 0.1, 12000);
+  const raycaster = new Raycaster();
+  let nodes = [], links = [], byId = new Map(), route = [], selected = null, mode = false;
+  let frame = 0, yaw = 0.24, pitch = 0.11, zoom = 1, drag = null, suppress = false, phase = 0, lastTime = 0;
+  let area = { x: 0, y: 0, w: 1, h: 1 }, radius = 450;
+
+  function hideTip() { if (tip) tip.hidden = true; }
+  function showTip(title, body, x, y) {
+    if (!tip) return;
+    const strong = document.createElement('strong'); strong.textContent = title;
+    tip.replaceChildren(strong, document.createTextNode(body));
+    tip.hidden = false;
+    tip.style.left = Math.max(8, Math.min(innerWidth - (tip.offsetWidth || 260) - 8, x + 16)) + 'px';
+    tip.style.top  = Math.max(8, Math.min(innerHeight - (tip.offsetHeight || 60) - 8, y + 14)) + 'px';
+  }
+
+  // Map area: exclude sidebar and bottom bar; handle mobile collapse (<= 150px wide map)
+  function fit() {
+    const mobile = innerWidth <= 800;
+    const left = mobile ? 20 : 274;
+    const bottom = mobile ? 130 : 142;
+    const topMin = mobile ? 210 : 178;
+    const top = Math.max(topMin, mode ? (heading.getBoundingClientRect().bottom + 14) : 0);
+    area = {
+      x: left, y: top,
+      w: Math.max(90, innerWidth - left - (mobile ? 16 : 32)),
+      h: Math.max(100, innerHeight - top - bottom)
+    };
+    camera.aspect = area.w / area.h;
+    camera.updateProjectionMatrix();
+    const fovHalf = Math.tan(Math.PI / 9);
+    const span = Math.max(190, ...nodes.map(n => Math.abs(n.base.x)));
+    const tall = Math.max(110, ...nodes.map(n => Math.abs(n.base.y)));
+    radius = 96 + Math.max((span + 42) / (fovHalf * camera.aspect), (tall + 24) / fovHalf);
+    render();
+  }
+
+  function updateCamera() {
+    const dist = radius / zoom;
+    camera.position.set(
+      dist * Math.sin(yaw) * Math.cos(pitch),
+      dist * Math.sin(pitch),
+      dist * Math.cos(yaw) * Math.cos(pitch)
+    );
+    camera.lookAt(0, 0, 0);
+    camera.updateMatrixWorld();
+  }
+
+  function render() {
+    updateCamera();
+    // Position DOM nodes
+    for (let i = 0; i < nodes.length; i++) {
+      const node = nodes[i];
+      const p = node.pos.clone();
+      // Gentle float (skipped for reduced-motion and during drag)
+      if (!motion.matches && !drag) p.y += Math.sin(phase + i * 0.82) * 4;
+      p.project(camera);
+      node.x = area.x + (p.x + 1) * area.w / 2;
+      node.y = area.y + (1 - p.y) * area.h / 2;
+      node.el.style.left = node.x + 'px';
+      node.el.style.top  = node.y + 'px';
     }
-    concepts.forEach(c => visit(c.id)); return depths;
+    // Update prerequisite edges
+    for (const { from: a, to: b, path, hit, gradient, bend } of links) {
+      const dx = b.x - a.x, dy = b.y - a.y, len = Math.hypot(dx, dy) || 1;
+      const cx = (a.x + b.x) / 2 - (dy / len) * bend;
+      const cy = (a.y + b.y) / 2 + (dx / len) * bend;
+      const endLen = Math.hypot(b.x - cx, b.y - cy) || 1;
+      const tx = b.x - (b.x - cx) / endLen * 14;
+      const ty = b.y - (b.y - cy) / endLen * 14;
+      const d = `M${a.x} ${a.y} Q${cx} ${cy} ${tx} ${ty}`;
+      path.setAttribute('d', d); hit.setAttribute('d', d);
+      gradient.setAttribute('x1', a.x); gradient.setAttribute('y1', a.y);
+      gradient.setAttribute('x2', b.x); gradient.setAttribute('y2', b.y);
+    }
+    // Update route overlay — polyline + step dots (revisits shown as larger dots)
+    const steps = route.map(s => byId.get(s.conceptId)).filter(Boolean);
+    if (steps.length >= 2) {
+      routeLine.setAttribute('d', steps.map((n, i) => (i ? 'L' : 'M') + n.x.toFixed(1) + ' ' + n.y.toFixed(1)).join(' '));
+    } else {
+      routeLine.setAttribute('d', '');
+    }
+    // Render step dots: show every step, mark revisits
+    const seen = new Set();
+    for (let i = 0; i < route.length; i++) {
+      const node = byId.get(route[i].conceptId);
+      if (!node) continue;
+      const isRevisit = seen.has(node.id);
+      seen.add(node.id);
+      const isLast = i === route.length - 1;
+      const dot = routeDots.children[i] || routeDots.appendChild(el('circle'));
+      const attrs = {
+        cx: node.x.toFixed(1), cy: node.y.toFixed(1),
+        r: isLast ? 5.5 : isRevisit ? 4.5 : 3,
+        class: 'tree-route-dot' + (isLast ? ' is-last' : '') + (isRevisit ? ' is-revisit' : '')
+      };
+      for (const [key, value] of Object.entries(attrs)) dot.setAttribute(key, value);
+    }
   }
-  function hideTip() { tooltip.hidden = true; }
-  function showTip(heading, detail, x, y) {
-    tooltip.replaceChildren();
-    const strong = document.createElement('strong'); strong.textContent = heading;
-    tooltip.append(strong, document.createTextNode(detail));
-    tooltip.hidden = false;
-    tooltip.style.left = Math.max(8, Math.min(innerWidth - 275, x + 18)) + 'px';
-    tooltip.style.top = Math.max(8, Math.min(innerHeight - tooltip.offsetHeight - 15, y + 18)) + 'px';
+
+  let paused = motion.matches;
+  function tick(time) {
+    frame = 0;
+    if (!mode || document.hidden) return;
+    if (lastTime && !drag) phase += Math.min(50, time - lastTime) * 0.00065;
+    lastTime = time;
+    render();
+    if (!paused && !motion.matches) frame = requestAnimationFrame(tick);
   }
-  function layout() {
-    if (!book) return;
-    const width = innerWidth, height = innerHeight;
-    svg.setAttribute('viewBox', `0 0 ${width} ${height}`);
-    const left = mode ? (width > 800 ? 300 : 180) : 40;
-    const right = 60;
-    const usable = Math.max(380, width - left - right);
-    const depths = depthMap(book.concepts), max = Math.max(...depths.values(), 0);
+
+  function refresh() {
+    cancelAnimationFrame(frame); lastTime = 0; render();
+    if (mode && !paused && !motion.matches && !document.hidden) frame = requestAnimationFrame(tick);
+  }
+
+  function load(book) {
+    labels.replaceChildren(); defs.replaceChildren(); wires.replaceChildren();
+    routeLine.setAttribute('d', ''); routeDots.replaceChildren();
+    nodes = []; links = []; route = []; byId = new Map();
+    yaw = 0.24; pitch = 0.11; zoom = 1;
+
+    const levels = buildLevels(book.concepts);
+    const max = Math.max(1, ...levels.values());
     const columns = new Map();
+    const parents = new Set(book.concepts.flatMap(c => c.prerequisiteConceptIds || []));
     for (const c of book.concepts) {
-      const level = depths.get(c.id);
-      columns.set(level, [...(columns.get(level) || []), c.id]);
+      const l = levels.get(c.id);
+      if (!columns.has(l)) columns.set(l, []);
+      columns.get(l).push(c);
     }
-    for (const node of nodes) {
-      const group = columns.get(node.level), row = group.indexOf(node.id);
-      node.x = width <= 800 ? left + 70 + node.level * 175 : left + 75 + (max ? node.level / max : .5) * Math.max(100, usable - 180);
-      node.y = 240 + (row + 1) / (group.length + 1) * Math.max(220, height - 380);
-      if (node.manual) { node.x += node.manual.x; node.y += node.manual.y; }
+    // Sort rows to minimize edge crossing
+    const rows = new Map();
+    for (let l = 0; l <= max; l++) {
+      const group = columns.get(l) || [];
+      const score = c => (c.prerequisiteConceptIds || []).reduce((s, id) => s + (rows.get(id) || 0), 0) / Math.max(1, (c.prerequisiteConceptIds || []).length);
+      group.sort((a, b) => score(a) - score(b));
+      group.forEach((c, r) => rows.set(c.id, r - (group.length - 1) / 2));
     }
-    draw();
+
+    for (const c of book.concepts) {
+      const level = levels.get(c.id), row = rows.get(c.id) || 0;
+      // Terminal: has no children (nothing lists this concept as prerequisite after level 0)
+      const isTerminal = level > 0 && !parents.has(c.id);
+      const color = nodeColor(isTerminal ? max : level, max);
+      // 3-D position: X = level, Y = row (spread), Z = sinusoidal stagger for depth
+      const base = new Vector3(
+        (level - max / 2) * 170,
+        -row * 142 + Math.sin(level * 1.15) * 53,
+        Math.cos(level * 1.2 + row) * 74
+      );
+      const el2 = document.createElement('button');
+      el2.type = 'button';
+      el2.className = 'tree-concept orb';
+      el2.setAttribute('aria-label', c.title);
+      // Dot (hidden by CSS; visual sphere comes from ::before on .orb)
+      const dot = document.createElement('span');
+      dot.className = 'tree-concept-dot';
+      dot.setAttribute('aria-hidden', 'true');
+      dot.style.setProperty('--node-color', color);
+      // Caption (hidden by CSS overlay; shown in tooltip on hover/focus)
+      const caption = document.createElement('span');
+      caption.className = 'tree-node-caption';
+      caption.textContent = c.title;
+      el2.append(dot, caption);
+      // Set orb color CSS variable
+      el2.style.setProperty('--orb', color);
+      // Terminal nodes get a slightly larger orb
+      if (isTerminal) el2.classList.add('is-terminal');
+
+      const node = { id: c.id, concept: c, level, isTerminal, base, pos: base.clone(), color, el: el2, x: 0, y: 0 };
+      nodes.push(node); byId.set(c.id, node);
+
+      const info = e => { const box = el2.getBoundingClientRect(); showTip(c.title, c.body.split(/(?<=[.!?]) /)[0], e.clientX || box.right, e.clientY || box.bottom); };
+      el2.onpointerenter = e => { if (!drag) info(e); };
+      el2.onpointerleave = hideTip;
+      el2.onfocus = info;
+      el2.onblur = hideTip;
+      el2.onclick = e => { e.stopPropagation(); if (!suppress || !e.detail) onChoose(c.id); suppress = false; };
+      el2.onpointerdown = e => startDrag(e, node);
+      labels.append(el2);
+    }
+
+    // Build prerequisite edges
+    for (const b of nodes) {
+      for (const id of b.concept.prerequisiteConceptIds || []) {
+        const a = byId.get(id); if (!a) continue;
+        const i = links.length, gid = 'wg-' + i, mid = 'wa-' + i;
+        const grad = el('linearGradient', { id: gid, gradientUnits: 'userSpaceOnUse' });
+        grad.append(
+          el('stop', { offset: '0%', 'stop-color': a.color }),
+          el('stop', { offset: '100%', 'stop-color': b.color })
+        );
+        const marker = el('marker', { id: mid, viewBox: '0 0 10 10', refX: 9, refY: 5, markerWidth: 6, markerHeight: 6, orient: 'auto' });
+        marker.append(el('path', { d: 'M1 1 L9 5 L1 9', fill: 'none', stroke: b.color, 'stroke-width': 1.6 }));
+        defs.append(grad, marker);
+        const path = el('path', { fill: 'none', stroke: 'url(#' + gid + ')', 'stroke-width': 2, 'marker-end': 'url(#' + mid + ')' });
+        const hit = el('path', { class: 'tree-link-hit' });
+        const question = book.connectors.find(e => e.sourceConceptId === a.id && e.destinationConceptId === b.id)?.question;
+        hit.onpointermove = e => { if (!drag) showTip(question ? 'Connection question' : 'Prerequisite', question || a.concept.title + ' prepares you for ' + b.concept.title + '.', e.clientX, e.clientY); };
+        hit.onpointerleave = hideTip;
+        wires.append(path, hit);
+        links.push({ from: a, to: b, path, hit, gradient: grad, bend: b.level - a.level > 1 ? 72 : -16 });
+      }
+    }
+
+    heading.firstElementChild.textContent = (book.id.startsWith('bio') ? 'Biology' : 'Mathematics') + ' / Concept Map';
+    heading.querySelector('strong').textContent = book.title;
+    fit(); refresh();
   }
-  function position(node) { return {x: node.x * scale + offset.x, y: node.y * scale + offset.y}; }
-  function draw() {
-    if (!book) return;
-    svg.replaceChildren();
-    for (const link of links) {
-      const a = position(link.from), b = position(link.to);
-      const path = document.createElementNS('http://www.w3.org/2000/svg', 'path');
-      const bend = Math.max(35, Math.abs(b.x - a.x) * .4);
-      path.setAttribute('d', `M ${a.x} ${a.y} C ${a.x + bend} ${a.y}, ${b.x - bend} ${b.y}, ${b.x} ${b.y}`);
-      path.classList.add('tree-link');
-      if (route.some(step => step.viaConnectorId === link.connector?.id)) path.classList.add('is-followed');
-      path.style.setProperty('--branch-color', palette[Math.min(link.to.level, palette.length - 1)]);
-      svg.append(path);
-      const hit = document.createElementNS('http://www.w3.org/2000/svg', 'path');
-      hit.setAttribute('d', path.getAttribute('d'));
-      hit.classList.add('tree-link-hit');
-      hit.addEventListener('pointermove', e => showTip('Question on this path', link.connector?.question || `What must you understand about ${link.from.concept.title} to reach ${link.to.concept.title}?`, e.clientX, e.clientY));
-      hit.addEventListener('pointerleave', hideTip);
-      if (link.connector) hit.addEventListener('click', e => { e.stopPropagation(); onChoose(link.to.id); });
-      svg.append(hit);
-      const arrow = document.createElementNS('http://www.w3.org/2000/svg', 'path');
-      arrow.setAttribute('d', `M ${b.x - 38} ${b.y - 6} L ${b.x - 27} ${b.y} L ${b.x - 38} ${b.y + 6}`);
-      arrow.classList.add('tree-arrow');
-      arrow.style.stroke = palette[Math.min(link.to.level, palette.length - 1)];
-      svg.append(arrow);
-    }
-    for (const node of nodes) {
-      const p = position(node);
-      node.el.style.left = `${p.x}px`;
-      node.el.style.top = `${p.y}px`;
-      node.el.style.setProperty('--node-color', palette[Math.min(node.level, palette.length - 1)]);
-    }
+
+  function startDrag(e, node = null) {
+    if (e.button !== 0) return;
+    e.stopPropagation(); hideTip(); suppress = false;
+    const plane = new Plane().setFromNormalAndCoplanarPoint(camera.getWorldDirection(new Vector3()), node?.pos || new Vector3());
+    drag = { node, x: e.clientX, y: e.clientY, startX: e.clientX, startY: e.clientY, plane };
+    e.currentTarget.setPointerCapture(e.pointerId);
   }
-  function sync() {
-    const visited = new Set(route.map(s => s.conceptId));
-    for (const node of nodes) {
-      node.el.classList.toggle('current', node.id === selected);
-      node.el.classList.toggle('visited', visited.has(node.id));
-    }
-    draw();
+
+  function worldPoint(x, y) {
+    raycaster.setFromCamera(new Vector2((x - area.x) / area.w * 2 - 1, 1 - (y - area.y) / area.h * 2), camera);
+    return raycaster.ray.intersectPlane(drag.plane, new Vector3());
   }
-  function load(next) {
-    book = next; labels.replaceChildren(); nodes = []; links = []; offset = {x: 0, y: 0}; scale = 1;
-    const depths = depthMap(book.concepts);
-    for (const concept of book.concepts) {
-      const el = document.createElement('button'); el.type = 'button'; el.className = 'tree-concept';
-      const dot = document.createElement('span'); dot.className = 'tree-concept-dot'; dot.setAttribute('aria-hidden', 'true');
-      el.append(dot); el.setAttribute('aria-label', concept.title);
-      const node = {id: concept.id, concept, level: depths.get(concept.id), el, x: 0, y: 0}; nodes.push(node);
-      el.addEventListener('click', e => { e.stopPropagation(); if (!moved) onChoose(node.id); moved = false; });
-      el.addEventListener('pointerdown', e => { e.stopPropagation(); moved = false; pointer = {id: e.pointerId, x: e.clientX, y: e.clientY, node}; el.setPointerCapture(e.pointerId); });
-      el.addEventListener('pointermove', e => {
-        if (!pointer || pointer.node !== node) return;
-        const dx = e.clientX - pointer.x, dy = e.clientY - pointer.y;
-        if (Math.abs(dx) + Math.abs(dy) > 2) moved = true;
-        node.manual ??= {x: 0, y: 0}; node.manual.x += dx / scale; node.manual.y += dy / scale;
-        node.x += dx / scale; node.y += dy / scale; pointer.x = e.clientX; pointer.y = e.clientY; hideTip(); draw();
+
+  stage.onpointerdown = e => startDrag(e);
+  stage.onpointermove = e => {
+    if (!drag) return;
+    if (Math.hypot(e.clientX - drag.startX, e.clientY - drag.startY) > 4) suppress = true;
+    if (drag.node) {
+      // Drag node in 3-D (on the plane facing the camera)
+      if (!motion.matches) {
+        const from = worldPoint(drag.x, drag.y), to = worldPoint(e.clientX, e.clientY);
+        if (from && to) drag.node.pos.add(to.sub(from));
+      }
+    } else {
+      // Orbit drag
+      if (!motion.matches) {
+        yaw -= (e.clientX - drag.x) * 0.006;
+        pitch = Math.max(-1.2, Math.min(1.2, pitch + (e.clientY - drag.y) * 0.005));
+      }
+    }
+    drag.x = e.clientX; drag.y = e.clientY; render();
+  };
+  stage.onpointerup = () => { if (drag && !drag.node && !suppress) onBackground(); drag = null; };
+  stage.onpointercancel = () => { drag = null; };
+  stage.onwheel = e => {
+    if (!mode) return;
+    e.preventDefault();
+    zoom = Math.max(0.65, Math.min(1.8, zoom * Math.exp(-e.deltaY * 0.001)));
+    render();
+  };
+
+  addEventListener('resize', fit);
+  motion.addEventListener('change', refresh);
+  document.addEventListener('visibilitychange', refresh);
+
+  return {
+    load,
+
+    select(id, steps) {
+      selected = id; route = steps; routeDots.replaceChildren();
+      const visited = new Set(route.map(s => s.conceptId));
+      nodes.forEach(n => {
+        n.el.classList.toggle('visited', visited.has(n.id));
+        // current = the concept currently being read (may not be visited yet on first open)
+        n.el.classList.toggle('current', n.id === selected);
       });
-      el.addEventListener('pointerup', () => { pointer = null; });
-      el.addEventListener('pointercancel', () => { pointer = null; });
-      el.addEventListener('pointerenter', e => { if (!pointer) showTip(concept.title, concept.body.split(/(?<=[.!?]) /)[0], e.clientX, e.clientY); });
-      el.addEventListener('pointerleave', hideTip);
-      el.addEventListener('focus', () => { const r = el.getBoundingClientRect(); showTip(concept.title, concept.body.split(/(?<=[.!?]) /)[0], r.right, r.top); });
-      el.addEventListener('blur', hideTip);
-      labels.append(el);
+      render();
+    },
+
+    setMode(value) {
+      mode = value;
+      stage.classList.toggle('tree-active', mode);
+      hideTip();
+      fit();
+      refresh();
+    },
+
+    setPaused(value) { paused = value; refresh(); },
+
+    resetView() {
+      zoom = 1; yaw = 0.24; pitch = 0.11;
+      nodes.forEach(n => n.pos.copy(n.base));
+      fit();
+    },
+
+    destroy() {
+      cancelAnimationFrame(frame);
+      removeEventListener('resize', fit);
+      motion.removeEventListener('change', refresh);
+      document.removeEventListener('visibilitychange', refresh);
+      svg.remove(); heading.remove(); legend.remove();
+      labels.replaceChildren();
     }
-    const byId = new Map(nodes.map(n => [n.id, n]));
-    for (const to of nodes) for (const parentId of to.concept.prerequisiteConceptIds || []) {
-      const from = byId.get(parentId); if (!from) continue;
-      const connector = book.connectors.find(c => c.sourceConceptId === parentId && c.destinationConceptId === to.id);
-      links.push({from, to, connector});
-    }
-    title.querySelector('span').textContent = `${book.title.toUpperCase()} · PREREQUISITE MAP`;
-    layout(); sync();
-  }
-  stage.addEventListener('pointerdown', e => { if (e.target !== stage && e.target !== canvas && e.target !== svg) return; pointer = {id: e.pointerId, x: e.clientX, y: e.clientY}; moved = false; stage.setPointerCapture(e.pointerId); });
-  stage.addEventListener('pointermove', e => { if (!pointer || pointer.node) return; const dx = e.clientX - pointer.x, dy = e.clientY - pointer.y; if (Math.abs(dx) + Math.abs(dy) > 2) moved = true; offset.x += dx; offset.y += dy; pointer.x = e.clientX; pointer.y = e.clientY; draw(); });
-  stage.addEventListener('pointerup', () => { if (pointer && !pointer.node && !moved) onBackground(); pointer = null; });
-  stage.addEventListener('wheel', e => { if (!mode) return; e.preventDefault(); scale = Math.max(.65, Math.min(1.45, scale - e.deltaY * .001)); draw(); }, {passive: false});
-  const onResize = () => layout(); addEventListener('resize', onResize);
-  return {load, select(id, steps) { selected = id; route = steps; sync(); }, setMode(value) { mode = value; stage.classList.toggle('tree-active', value); hideTip(); layout(); }, resetView() { offset = {x: 0, y: 0}; scale = 1; for (const node of nodes) node.manual = null; layout(); }, destroy() { removeEventListener('resize', onResize); svg.remove(); title.remove(); legend.remove(); labels.replaceChildren(); }};
+  };
 }

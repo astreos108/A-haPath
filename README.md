@@ -13,11 +13,11 @@ npm run preview
 
 Open http://localhost:4173, including in T3’s side browser.
 
-The app has a two-dimensional prerequisite skill tree with colored nodes and directional connectors, 8 biology and 6 math concepts, exact connector traversal history, selection-based notes and Ask, persisted notes and highlight restoration, and a server-side AI provider boundary. Hover or focus a dot to inspect its concept; select it to read. Drag open space to pan, scroll to zoom, and use Reset map to return to the authored layout.
+Student sign-in is **student / explore**. Open Biology or Mathematics, hover or focus a dot to inspect a concept, and select it to read. Orange dots mark starting ideas and purple dots mark terminal concepts. Gradient arrows show prerequisites. The black line follows the learner’s actual visits. Drag empty space to rotate, drag a dot to move it, or pause the motion.
 
-## AI connection
+## Ask a question
 
-The Ask overlay and `/api/ask` route are implemented. Secure OpenAI key creation is currently blocked because the OpenAI Platform connector requires reauthentication. Once authorized key setup completes, the server reads `OPENAI_API_KEY` from ignored `.env.local`. `OPENAI_MODEL` defaults to `gpt-4.1-mini`. Keys are never sent to the browser. Missing credentials produce an explicit connection message, not a simulated AI answer. Chat inputs go to OpenAI only when an API key is configured; provider storage is disabled in the request.
+The public map runs extractive question answering in the browser. The first question downloads a quantized DistilBERT model (about 65 MB). The answer identifies the chapter concept supplying the passage. The local preview can also use a configured OpenAI adapter.
 
 ## Local persistence and scope
 
@@ -32,13 +32,11 @@ npm run check
 npm test
 ```
 
-69 tests pass, including graph invariants, exact traversal validation, persistent notes, session isolation, origin checks, and tutor connector filtering. The live OpenAI path is adapter-tested with injected responses; no real provider response has been verified yet.
-
-Kiro authored foundational domain scaffolding, the initial lesson fixtures and foundation tests, and the validation script. Codex authored the UI, persistent backend, corrections, and provider adapter. See [the build log](docs/KIRO-BUILD-LOG.md). Kiro V3’s Stop hook is configured in `.kiro/hooks/validate-project.json` and has executed successfully; see [hook evidence](docs/build-evidence/kiro-hook-last-run.json).
+Tests cover graph invariants, traversal validation, notes, session isolation and tutor connector filtering. See the [build log](docs/KIRO-BUILD-LOG.md) and [Kiro Stop hook evidence](docs/build-evidence/kiro-hook-last-run.json).
 
 ## Public demo deployment
 
-`npm run build` produces a static `dist/` site for Vercel. The public demo keeps notes and visited concepts in the visitor's own browser storage. They do not sync across devices or students, and clearing browser storage removes them. The public Ask field shows an explicit unavailable message until a hosted guidance backend and durable learner store are configured. The local `npm run preview` server remains the full backend demonstration.
+`npm run build` produces a static `dist/` site for Vercel. The public demo keeps notes and visited concepts in the visitor's own browser storage. They do not sync across devices or students, and clearing browser storage removes them.
 
 ## License
 
@@ -46,4 +44,4 @@ Apache-2.0. See [LICENSE](LICENSE) and [NOTICE](NOTICE). External learning resou
 
 ## Professor studio demo
 
-Open `/classroom.html` to inspect five fictional students across biology and mathematics. The prerequisite skill trees distinguish concepts explored from understanding demonstrated. The professor role can draft a topic, add concept narratives, prerequisites, guiding questions, and source links, then preview the result as a student. Drafts remain in this browser's local storage; the sample student states are illustrative, not live assessment data. Content requires educator review before classroom use.
+Sign in as **professor / studio** at `/classroom.html` to inspect five fictional students across biology and mathematics. The prerequisite skill trees distinguish concepts explored from understanding demonstrated. The professor role can draft a topic, add concept narratives, prerequisites, guiding questions, and source links, then preview the result as a student. Drafts remain in this browser's local storage; the sample student states are illustrative, not live assessment data. Content requires educator review before classroom use.

@@ -5,7 +5,7 @@ const out=new URL('../dist/',import.meta.url);
 await mkdir(new URL('vendor/katex/fonts/',out),{recursive:true});
 await writeFile(new URL('index.html',out),render().replace('<script type="module" src="/client.js">','<script>window.__AHA_STATIC__=true</script><script type="module" src="/client.js">'));
 await writeFile(new URL('textbooks.json',out),JSON.stringify([biologyFoundations,mathFoundations]));
-for(const file of ['client.js','graph.js','styles.css','classroom.html','classroom.css','classroom.js'])await copyFile(new URL('../preview/'+file,import.meta.url),new URL(file,out));
+for(const file of ['local-qa.js','role.js','client.js','graph.js','styles.css','classroom.html','classroom.css','classroom.js'])await copyFile(new URL('../preview/'+file,import.meta.url),new URL(file,out));
 for(const file of ['three.module.js','three.core.js'])await copyFile(new URL('../node_modules/three/build/'+file,import.meta.url),new URL('vendor/'+file,out));
 for(const file of ['katex.mjs','katex.min.css'])await copyFile(new URL('../node_modules/katex/dist/'+file,import.meta.url),new URL('vendor/katex/'+file,out));
 for(const file of await readdir(new URL('../node_modules/katex/dist/fonts/',import.meta.url)))await copyFile(new URL('../node_modules/katex/dist/fonts/'+file,import.meta.url),new URL('vendor/katex/fonts/'+file,out));

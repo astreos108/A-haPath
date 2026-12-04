@@ -61,3 +61,9 @@ Codex replaced the floating Three.js graph presentation with a flat, left-to-rig
 ## Codex — dot-only graph and brag production brief (2026-12-03)
 
 Codex changed the student graph's labeled cards into colored dots. Concept title and short text now appear on hover or keyboard focus, while visible connectors keep vector arrows. The user requested the brag workflow; Codex wrote the grounded 20-second storyboard, composition brief, and share copy under `brag-output/`. No video was rendered because FFmpeg and Hyperframes were unavailable locally. This work did not consume verified Kiro credits.
+
+## Floating skill tree and professor studio, December 4
+
+Kiro implemented the floating prerequisite graph, gradient arrows and chronological route overlay, redesigned the professor editor and sample route review, and wrote a hosted question adapter and tests. Codex integrated the student and professor roles, mobile library, animated reader and editable map question field. Codex separated sample records from same-browser visits and added on-device passage extraction for the public demo. The optional hosted gateway is disabled by default. Credit consumption was not observed.
+
+TypeScript, 97 tests and the static build passed locally.

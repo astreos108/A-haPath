@@ -11,7 +11,7 @@ import {askConcept} from '../src/workflows/ask-concept.ts';
 import { OpenAIGuidanceProvider } from '../src/adapters/openai-guidance-provider.ts';
 import type { GuidanceProvider } from '../src/contracts/guidance-provider.ts';
 const books=[biologyFoundations,mathFoundations];
-const assets=new Map(['styles.css','client.js','graph.js','classroom.css','classroom.js','classroom.html'].map(file=>['/'+file,{url:new URL(file,import.meta.url),type:file.endsWith('.css')?'text/css':file.endsWith('.html')?'text/html':'text/javascript'}]));
+const assets=new Map(['local-qa.js','role.js','styles.css','client.js','graph.js','classroom.css','classroom.js','classroom.html'].map(file=>['/'+file,{url:new URL(file,import.meta.url),type:file.endsWith('.css')?'text/css':file.endsWith('.html')?'text/html':'text/javascript'}]));
 for(const file of ['three.module.js','three.core.js'])assets.set('/vendor/'+file,{url:new URL('../node_modules/three/build/'+file,import.meta.url),type:'text/javascript'});
 for(const file of ['katex.mjs','katex.min.css'])assets.set('/vendor/katex/'+file,{url:new URL('../node_modules/katex/dist/'+file,import.meta.url),type:file.endsWith('.css')?'text/css':file.endsWith('.html')?'text/html':'text/javascript'});
 for(const file of await readdir(new URL('../node_modules/katex/dist/fonts/',import.meta.url)))assets.set('/vendor/katex/fonts/'+file,{url:new URL('../node_modules/katex/dist/fonts/'+file,import.meta.url),type:file.endsWith('.woff2')?'font/woff2':'font/woff'});
@@ -21,7 +21,7 @@ async function body(req:IncomingMessage):Promise<Record<string,unknown>>{let siz
 function field(input:Record<string,unknown>,key:string,max:number,optional=false):string{const value=input[key];if(optional&&(value===undefined||value===''))return '';if(typeof value!=='string'||!value.trim()||value.length>max)throw new Error('Invalid '+key);return value;}
 export function makeServer(provider?:GuidanceProvider,learnerStore=store){return createServer(async(req,res)=>{
  const origin=`http://${req.headers.host}`;
- const headers={'Cache-Control':'no-store','Content-Security-Policy':"default-src 'none'; style-src 'self' 'unsafe-inline'; script-src 'self'; connect-src 'self'; img-src 'self' data:; font-src 'self'; base-uri 'none'; frame-ancestors 'self'",'X-Content-Type-Options':'nosniff','Referrer-Policy':'no-referrer'};
+ const headers={'Cache-Control':'no-store','Content-Security-Policy':"default-src 'none'; style-src 'self' 'unsafe-inline'; script-src 'self' 'wasm-unsafe-eval' https://cdn.jsdelivr.net; connect-src 'self' https://cdn.jsdelivr.net https://huggingface.co https://*.huggingface.co https://*.hf.co; worker-src 'self' blob:; img-src 'self' data:; font-src 'self'; base-uri 'none'; frame-ancestors 'self'",'X-Content-Type-Options':'nosniff','Referrer-Policy':'no-referrer'};
  const send=(code:number,data:unknown)=>{res.writeHead(code,{...headers,'Content-Type':'application/json; charset=utf-8'});res.end(JSON.stringify(data));};
  try{
   const url=new URL(req.url??'/',origin);

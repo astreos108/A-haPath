@@ -1,1 +1,145 @@
-<!doctype html><html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>Professor studio · A-haPath</title><link rel="stylesheet" href="/classroom.css"><script type="module" src="/classroom.js"></script></head><body><a class="skip" href="#main">Skip to content</a><header class="site-head"><a class="brand" href="/">◌ A-haPath</a><span class="studio-label">Professor studio <small>interactive demo</small></span><nav aria-label="Views"><button id="professor-tab" aria-current="page" type="button">Professor</button><button id="student-tab" type="button">Student preview</button><a href="/">Student textbook ↗</a></nav></header><main id="main"><section class="intro"><p class="eyebrow">AUTHOR · OBSERVE · RESPOND</p><h1>See how each student is building an idea.</h1><p>Choose a subject, inspect a sample learner’s prerequisite tree, or make a short map of your own. Exploration and demonstrated understanding are shown separately.</p></section><section id="professor-view"><div class="section-head"><div><h2>Classroom</h2><p>Five fictional sample students. Jordan appears in both subjects.</p></div><div class="segmented" role="group" aria-label="Subject"><button id="biology-tab" type="button" aria-pressed="true">Biology</button><button id="mathematics-tab" type="button" aria-pressed="false">Mathematics</button></div></div><div class="classroom-grid"><aside class="panel roster"><h3>Students <span id="student-count"></span></h3><div id="student-list"></div><p class="subtle">These examples are illustrative. No real student data is shared.</p></aside><section class="panel tree-panel"><div class="tree-head"><div><span class="eyebrow" id="tree-subject"></span><h3 id="tree-title"></h3><p id="tree-summary"></p></div><span class="legend">● Demonstrated &nbsp; ◐ Explored &nbsp; ○ Not yet</span></div><div id="skill-tree" class="skill-tree" aria-label="Prerequisite skill tree"></div><div id="node-detail" class="node-detail" aria-live="polite">Select a concept to inspect the evidence.</div></section></div><section class="author-section"><div class="section-head"><div><p class="eyebrow">CREATE</p><h2>Build a question-led textbook</h2><p>Start with a topic, then add concepts, prerequisites, and the question that moves a student forward.</p></div><button id="reset-draft" type="button">Start a new map</button></div><div class="author-grid"><form id="map-form" class="panel" action="#" method="post" aria-labelledby="form-title"><h3 id="form-title">1 · Name the learning problem</h3><label for="map-topic">Topic or case *</label><input id="map-topic" name="topic" required maxlength="100" placeholder="Why does oxygen leave blood in active muscle?"><label for="map-subject">Subject *</label><select id="map-subject" name="subject"><option value="biology">Biology</option><option value="mathematics">Mathematics</option></select><h3>2 · Add one concept at a time</h3><label for="concept-title">Concept name *</label><input id="concept-title" name="conceptTitle" required maxlength="90" placeholder="Oxygen partial pressure"><label for="concept-body">What should a student understand? *</label><textarea id="concept-body" name="body" required maxlength="2000" rows="4" placeholder="State the facts first, then show how they connect."></textarea><label for="concept-prerequisite">Must understand first</label><select id="concept-prerequisite" name="prerequisite"><option value="">None · starting concept</option></select><label for="concept-question">Question leading here</label><input id="concept-question" name="question" maxlength="200" placeholder="What causes oxygen to cross into blood?"><label for="concept-source">Source link (optional)</label><input id="concept-source" name="source" type="url" placeholder="https://…"><button class="primary" type="submit">Add concept to map →</button><p id="form-status" role="status"></p></form><div class="panel draft-panel"><div class="tree-head"><div><h3>3 · Inspect your map</h3><p id="draft-summary">Your first concept will appear here.</p></div><button id="preview-draft" type="button">Preview as student</button></div><div id="draft-tree" class="skill-tree"></div><p class="subtle">Saved in this browser for the demo. A professor must review content before real students use it.</p></div></div></section></section><section id="student-view" hidden><div class="section-head"><div><p class="eyebrow">STUDENT PREVIEW</p><h2 id="preview-title">Your authored path</h2><p>Open each concept and follow the prerequisite trail. This preview reads your local draft.</p></div><button id="back-to-editor" type="button">← Back to professor</button></div><div class="panel"><div id="preview-tree" class="skill-tree"></div><article id="preview-content" class="preview-content" aria-live="polite">Select a concept to read it.</article></div></section></main></body></html>
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Professor studio · A-haPath</title>
+<link rel="stylesheet" href="/classroom.css">
+<script type="module" src="/classroom.js"></script>
+<script src="/role.js" defer></script>
+</head>
+<body>
+<a class="skip" href="#main">Skip to content</a>
+
+<header class="site-head">
+  <a class="brand" href="/">◌ A-haPath</a>
+  <span class="studio-label">Professor studio<small>interactive demo</small></span>
+  <nav aria-label="Views">
+    <button id="professor-tab" aria-current="page" type="button">Professor</button>
+    <button id="student-tab" type="button">Student preview</button>
+    <a href="/">Student textbook ↗</a>
+  </nav>
+</header>
+
+<main id="main">
+
+  <!-- ── PROFESSOR VIEW ─────────────────────────────────────── -->
+  <section id="professor-view">
+
+    <div class="page-rule">
+      <div class="page-rule__left">
+        <p class="kicker">OBSERVE · RESPOND</p>
+        <h1 class="page-title">See how each student builds an idea.</h1>
+        <p class="page-sub">Exploration and demonstrated understanding are shown separately. Traversal order is numbered.</p>
+      </div>
+      <div class="page-rule__right">
+        <div class="segmented" role="group" aria-label="Subject">
+          <button id="biology-tab" type="button" aria-pressed="true">Biology</button>
+          <button id="mathematics-tab" type="button" aria-pressed="false">Mathematics</button>
+        </div>
+      </div>
+    </div>
+
+    <!-- classroom grid: roster + tree -->
+    <div class="classroom-grid">
+
+      <aside class="panel roster-panel" aria-label="Student roster">
+        <h2 class="panel-label">Students <span id="student-count" class="count-badge"></span></h2>
+        <div id="student-list" class="roster"></div>
+        <p class="panel-footnote">Fictional examples. No real student data.</p>
+      </aside>
+
+      <section class="panel tree-panel" aria-labelledby="tree-title-label">
+        <div class="tree-panel__head">
+          <div>
+            <p class="kicker" id="tree-subject-label"></p>
+            <h2 class="tree-title" id="tree-title-label"></h2>
+            <p class="tree-summary" id="tree-summary-text"></p>
+          </div>
+          <dl class="legend">
+            <dt class="legend__dot legend__dot--demonstrated"></dt><dd>Demonstrated</dd>
+            <dt class="legend__dot legend__dot--explored"></dt><dd>Explored</dd>
+            <dt class="legend__dot legend__dot--ready"></dt><dd>Ready</dd>
+            <dt class="legend__dot legend__dot--locked"></dt><dd>Locked</dd>
+          </dl>
+        </div>
+        <div class="traversal-steps" id="traversal-steps" aria-label="Traversal order"></div>
+        <div id="skill-tree" class="skill-tree" aria-label="Prerequisite skill tree" role="list"></div>
+        <div id="node-detail" class="node-detail" aria-live="polite">Select a concept to inspect the evidence.</div>
+      </section>
+
+    </div><!-- /classroom-grid -->
+
+    <!-- ── EDITOR SECTION ───────────────────────────────────── -->
+    <div class="section-divider">
+      <div class="section-divider__rule"></div>
+      <h2 class="section-divider__title">Build a question-led textbook</h2>
+      <button id="reset-draft" type="button" class="btn-ghost">Start a new map</button>
+    </div>
+    <p class="editor-sub">Start with a topic, then add concepts, prerequisites, and the question that moves a student forward.</p>
+
+    <div class="author-grid">
+
+      <form id="map-form" class="panel" action="#" method="post" aria-labelledby="form-title">
+        <h3 id="form-title" class="form-step">1 · Name the learning problem</h3>
+        <label for="map-topic">Topic or case *</label>
+        <input id="map-topic" name="topic" required maxlength="100" placeholder="Why does oxygen leave blood in active muscle?">
+        <label for="map-subject">Subject *</label>
+        <select id="map-subject" name="subject">
+          <option value="biology">Biology</option>
+          <option value="mathematics">Mathematics</option>
+        </select>
+        <h3 class="form-step">2 · Add one concept at a time</h3>
+        <label for="concept-title">Concept name *</label>
+        <input id="concept-title" name="conceptTitle" required maxlength="90" placeholder="Oxygen partial pressure">
+        <label for="concept-body">What should a student understand? *</label>
+        <textarea id="concept-body" name="body" required maxlength="2000" rows="4" placeholder="State the facts first, then show how they connect."></textarea>
+        <label for="concept-prerequisite">Must understand first</label>
+        <select id="concept-prerequisite" name="prerequisite">
+          <option value="">None · starting concept</option>
+        </select>
+        <label for="concept-question">Question leading here</label>
+        <input id="concept-question" name="question" maxlength="200" placeholder="What causes oxygen to cross into blood?">
+        <label for="concept-source">Source link (optional)</label>
+        <input id="concept-source" name="source" type="url" placeholder="https://…">
+        <button class="btn-primary" type="submit">Add concept to map →</button>
+        <p id="form-status" role="status" class="form-status"></p>
+      </form>
+
+      <div class="panel draft-panel">
+        <div class="draft-panel__head">
+          <div>
+            <h3 class="form-step">3 · Inspect your map</h3>
+            <p id="draft-summary" class="tree-summary">Your first concept will appear here.</p>
+          </div>
+          <button id="preview-draft" type="button" class="btn-ghost">Preview as student →</button>
+        </div>
+        <div id="draft-tree" class="skill-tree"></div>
+        <p class="panel-footnote">Saved in this browser. A professor must review content before real students use it.</p>
+      </div>
+
+    </div><!-- /author-grid -->
+
+  </section><!-- /professor-view -->
+
+  <!-- ── STUDENT PREVIEW ──────────────────────────────────────── -->
+  <section id="student-view" hidden>
+    <div class="page-rule">
+      <div class="page-rule__left">
+        <p class="kicker">STUDENT PREVIEW</p>
+        <h1 class="page-title" id="preview-title">Your authored path</h1>
+        <p class="page-sub">Open each concept and follow the prerequisite trail. This preview reads your local draft.</p>
+      </div>
+      <div class="page-rule__right">
+        <button id="back-to-editor" type="button" class="btn-ghost">← Back to professor</button>
+      </div>
+    </div>
+    <div class="panel">
+      <div id="preview-tree" class="skill-tree"></div>
+      <article id="preview-content" class="preview-content" aria-live="polite">Select a concept to read it.</article>
+    </div>
+  </section>
+
+</main>
+</body>
+</html>
