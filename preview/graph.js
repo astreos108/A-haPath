@@ -70,7 +70,7 @@ export function createGraph(canvas, labels, onChoose, onBackground) {
     if(showPath && !route.length)caption.textContent='Open a concept to start your path.';
     else {
       const ramp=document.createElement('i');ramp.className='depth-ramp';
-      caption.append(showPath?'Earliest visit':'Starting concept',ramp,showPath?'Latest visit':'Final concept');
+      caption.append(showPath?'First discovery':'Starting concept',ramp,showPath?'Latest discovery':'Final concept');
     }
     render();
   }
@@ -339,24 +339,24 @@ export function createGraph(canvas, labels, onChoose, onBackground) {
 
     select(id, steps) {
       selected=id;route=steps;
-      const visits=new Map(), latestEdges=new Map();
+      const discoveries=new Map(), arrivals=[];
       route.forEach(({conceptId},i)=>{
-        const sequence=visits.get(conceptId)||[];
-        sequence.push(i+1);visits.set(conceptId,sequence);
-        if(i)latestEdges.set(JSON.stringify([route[i-1].conceptId,conceptId]),i);
+        if(discoveries.has(conceptId))return;
+        discoveries.set(conceptId,discoveries.size+1);
+        if(i)arrivals.push([route[i-1].conceptId,conceptId]);
       });
       travel.replaceChildren();transitions=[];
-      for(const i of [...latestEdges.values()].sort((a,b)=>a-b)){
-        const a=byId.get(route[i-1].conceptId),b=byId.get(route[i].conceptId);
-        if(!a||!b||a===b)continue;
-        const gray=Math.round(177-121*(route.length===2?1:(i-1)/(route.length-2)));
+      arrivals.forEach(([from,to],index)=>{
+        const a=byId.get(from),b=byId.get(to);
+        if(!a||!b)return;
+        const gray=Math.round(177-121*(arrivals.length===1?1:index/(arrivals.length-1)));
         const path=el('path',{fill:'none',stroke:`rgb(${gray} ${gray} ${gray})`,'stroke-width':2});
         travel.append(path);transitions.push({a,b,path});
-      }
+      });
       for(const n of nodes){
-        const sequence=visits.get(n.id)||[];
-        n.el.dataset.visits=sequence.length>3?sequence[0]+'…'+sequence.at(-1):sequence.join('·');
-        n.el.title=sequence.length?'Visits '+sequence.join(', '):'';
+        const number=discoveries.get(n.id);
+        n.el.dataset.visits=number?String(number):'';
+        n.el.title=number?'Discovery '+number:'';
       }
       setView(pathMode);
       const visited = new Set(route.map(s => s.conceptId));
