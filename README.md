@@ -39,3 +39,7 @@ Kiro authored foundational domain scaffolding, the initial lesson fixtures and f
 ## Public demo deployment
 
 `npm run build` produces a static `dist/` site for Vercel. The public demo keeps notes and visited concepts in the visitor's own browser storage. They do not sync across devices or students, and clearing browser storage removes them. The public Ask field shows an explicit unavailable message until a hosted guidance backend and durable learner store are configured. The local `npm run preview` server remains the full backend demonstration.
+
+## License
+
+Apache-2.0. See [LICENSE](LICENSE) and [NOTICE](NOTICE). External learning resources linked from the app retain their own terms.
