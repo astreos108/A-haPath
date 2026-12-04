@@ -408,3 +408,6 @@ main{
 #chapter-map .tree-node small{display:none}
 #review-questions ul{padding-left:18px}#review-questions blockquote{border-left:2px solid #bbb;margin:6px 0;padding-left:8px;color:#666}
 @media(max-width:760px){.chapter-review{grid-template-columns:minmax(0,1fr)}}
+#preview-content [data-busy=true]::before{content:'';display:inline-block;width:.8em;height:.8em;margin-right:6px;border:2px solid #aaa;border-top-color:#383838;border-radius:50%}
+@media(prefers-reduced-motion:no-preference){#preview-content [data-busy=true]::before{animation:qa-spin .9s linear infinite}}
+@keyframes qa-spin{to{transform:rotate(360deg)}}

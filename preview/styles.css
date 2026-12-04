@@ -206,3 +206,13 @@ body:not(.map-mode) #reset-map{display:none}
 .note-actions{display:flex;gap:8px;margin:8px 0}
 #professor-compose small{display:block;margin:4px 0 8px;color:#56535a}
 #note-floater{max-height:85dvh;overflow:auto}
+.tree-active .tree-legend{flex-direction:column;gap:5px;pointer-events:auto}
+.view-switch{display:flex;padding:3px;background:#eeedeb;border:1px solid #d7d5d2;border-radius:22px}
+.view-switch button{background:none;border:none;border-radius:18px;padding:5px 12px;font:inherit;color:#444}
+.view-switch button[aria-pressed=true]{background:white;color:#222;box-shadow:0 1px 4px #0002}
+.path-view .depth-ramp{background:linear-gradient(90deg,#b1b1b1,#383838)}
+.path-view .orb:not(.visited){opacity:.2}
+.path-view .orb.visited::after{content:attr(data-visits);position:absolute;inset:auto auto 78% 55%;border:0;border-radius:10px;background:#343434;color:#fff;padding:1px 5px;font:600 10px/15px system-ui;white-space:nowrap}
+#chat-status[data-busy=true]::before,#preview-content [data-busy=true]::before{content:'';display:inline-block;width:.8em;height:.8em;margin-right:6px;border:2px solid #aaa;border-top-color:#383838;border-radius:50%}
+@media(prefers-reduced-motion:no-preference){[data-busy=true]::before{animation:ask-spin .9s linear infinite}}
+@keyframes ask-spin{to{transform:rotate(360deg)}}

@@ -45,3 +45,9 @@ Apache-2.0. See [LICENSE](LICENSE) and [NOTICE](NOTICE). External learning resou
 ## Professor studio demo
 
 Sign in as **professor / studio** at `/classroom.html` to inspect five fictional students across biology and mathematics. The prerequisite skill trees distinguish concepts explored from understanding demonstrated. The professor role can draft a topic, add concept narratives, prerequisites, guiding questions, and source links, then preview the result as a student. Drafts remain in this browser's local storage; the sample student states are illustrative, not live assessment data. Content requires educator review before classroom use.
+
+### Hosted Gemini questions
+
+Production uses Gemini 3.1 Flash-Lite when all three server settings exist at build and runtime: `GEMINI_API_KEY`, `UPSTASH_REDIS_REST_URL`, and `UPSTASH_REDIS_REST_TOKEN`. Use an unbilled Google AI Studio project and a free Redis database. Redeploy after adding or removing these settings. The API key and Redis token remain server-side. Google sets model availability and free quota by project.
+
+Before each hosted request, Redis atomically reserves capacity across all function instances: 3 requests per IP per minute, 10 per learner browser per UTC day, 5 per minute and 50 per UTC day across the app. Browser identity is local to the device and can be reset. Requests denied by quotas, unavailable providers and quota-store failures use the browser model. Professor-authored source passages are processed locally.

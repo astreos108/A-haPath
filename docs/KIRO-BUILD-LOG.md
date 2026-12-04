@@ -73,3 +73,5 @@ Production verification on December 4 covered student and professor sign-in, rej
 Codex expanded the student graph into depth-separated branches with automatic camera movement, three-axis drift, perspective sizing and spaced arrows. The reader now distinguishes objectives, facts and notes. The studio groups visit history separately from prerequisite structure, shows the selected chapter and passage, and supports locally grounded questions over an educator's imported or pasted source text.
 
 Codex added a chapter-level prerequisite map beside a short teaching goal and separated professor-directed questions from the AI chat log. Students can compose a question from a note and explicitly share the question and quoted passage with the same-browser professor studio.
+
+Codex separated prerequisite and chronological route views, added numbered visits and chronological gray arrows, implemented an optional Gemini free-tier integration with shared quotas, and connected browser-model status to download and inference events.

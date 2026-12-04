@@ -512,14 +512,14 @@ function renderPreview() {
     const answer=document.createElement('p');answer.setAttribute('role','status');
     ask.append(input,send,answer);article.append(ask);
     ask.onsubmit=async event=>{
-      event.preventDefault();send.disabled=true;answer.textContent='Reading the lesson…';
+      event.preventDefault();send.disabled=true;answer.dataset.busy='true';answer.textContent='Reading the lesson on this device…';
       try{
         const {answerFromBook}=await import('/local-qa.js');
         const passages=[{...c,body:c.body}];
         if(c.excerpt)passages.unshift({id:c.id+'-source',title:c.source||'Source passage',body:c.excerpt});
-        const result=await answerFromBook(input.value,{concepts:passages},passages[0],new AbortController().signal);
-        answer.textContent=result.answer+' · '+result.source;
-      }catch{answer.textContent='The reading model could not load. Try again.'}finally{send.disabled=false}
+        const result=await answerFromBook(input.value,{concepts:passages},passages[0],new AbortController().signal,message=>{answer.textContent=message});
+        answer.textContent=result.answer+' · On-device DistilBERT · '+result.source;
+      }catch{answer.textContent='The reading model could not load. Try again.'}finally{send.disabled=false;answer.dataset.busy='false'}
     };
     if (c.question) {
       const q = document.createElement('p');

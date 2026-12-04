@@ -205,7 +205,7 @@ test('provider throws when model returns empty answer', async () => {
 // api/ask.ts handler (import directly — it is a module with a default export)
 // ---------------------------------------------------------------------------
 
-test.beforeEach(() => { process.env.AHA_HOSTED_ASK = '1'; });
+test.beforeEach(() => { process.env.GEMINI_API_KEY='test';process.env.UPSTASH_REDIS_REST_URL='https://quota.example';process.env.UPSTASH_REDIS_REST_TOKEN='test'; });
 const { default: handler } = await import('../api/ask.ts');
 
 test('ask handler: rejects non-POST with 405', async () => {
@@ -215,11 +215,7 @@ test('ask handler: rejects non-POST with 405', async () => {
 });
 
 test('ask handler: returns 503 when no credential is configured', async () => {
-  const savedOidc = process.env.VERCEL_OIDC_TOKEN;
-  const savedKey = process.env.AI_GATEWAY_API_KEY;
-  delete process.env.VERCEL_OIDC_TOKEN;
-  delete process.env.AI_GATEWAY_API_KEY;
-
+  delete process.env.GEMINI_API_KEY;
   const req = new Request('https://example.com/api/ask', {
     method: 'POST',
     headers: { 'Content-Type': 'application/json' },
@@ -228,14 +224,12 @@ test('ask handler: returns 503 when no credential is configured', async () => {
   const res = await handler.fetch(req);
   assert.equal(res.status, 503);
 
-  if (savedOidc !== undefined) process.env.VERCEL_OIDC_TOKEN = savedOidc;
-  if (savedKey !== undefined) process.env.AI_GATEWAY_API_KEY = savedKey;
 });
 
 test('ask handler: validates unknown bookId → 400', async () => {
   const req = new Request('https://example.com/api/ask', {
     method: 'POST',
-    headers: { 'Content-Type': 'application/json', 'x-vercel-oidc-token': 'fake-token' },
+    headers: { 'Content-Type': 'application/json', 'origin':'https://example.com' },
     body: JSON.stringify({ bookId: 'nonexistent', conceptId: CONCEPT.id, question: 'Why?', quote: '' }),
   });
   const res = await handler.fetch(req);
@@ -247,7 +241,7 @@ test('ask handler: validates unknown bookId → 400', async () => {
 test('ask handler: validates unknown conceptId → 400', async () => {
   const req = new Request('https://example.com/api/ask', {
     method: 'POST',
-    headers: { 'Content-Type': 'application/json', 'x-vercel-oidc-token': 'fake-token' },
+    headers: { 'Content-Type': 'application/json', 'origin':'https://example.com' },
     body: JSON.stringify({ bookId: BOOK.id, conceptId: 'invented-concept', question: 'Why?', quote: '' }),
   });
   const res = await handler.fetch(req);
@@ -259,7 +253,7 @@ test('ask handler: validates unknown conceptId → 400', async () => {
 test('ask handler: rejects fabricated quote not in concept body → 400', async () => {
   const req = new Request('https://example.com/api/ask', {
     method: 'POST',
-    headers: { 'Content-Type': 'application/json', 'x-vercel-oidc-token': 'fake-token' },
+    headers: { 'Content-Type': 'application/json', 'origin':'https://example.com' },
     body: JSON.stringify({ bookId: BOOK.id, conceptId: CONCEPT.id, question: 'Why?', quote: 'fabricated passage xyz' }),
   });
   const res = await handler.fetch(req);
@@ -272,7 +266,7 @@ test('ask handler: rejects request body over 24 KB → 400', async () => {
   const bigQuestion = 'x'.repeat(25_000);
   const req = new Request('https://example.com/api/ask', {
     method: 'POST',
-    headers: { 'Content-Type': 'application/json', 'x-vercel-oidc-token': 'fake-token' },
+    headers: { 'Content-Type': 'application/json', 'origin':'https://example.com' },
     body: JSON.stringify({ bookId: BOOK.id, conceptId: CONCEPT.id, question: bigQuestion, quote: '' }),
   });
   const res = await handler.fetch(req);
@@ -283,7 +277,7 @@ test('ask handler: rejects chat history with too many entries → 400', async ()
   const history = Array.from({ length: 9 }, (_, i) => ({ role: 'user', content: `msg${i}` }));
   const req = new Request('https://example.com/api/ask', {
     method: 'POST',
-    headers: { 'Content-Type': 'application/json', 'x-vercel-oidc-token': 'fake-token' },
+    headers: { 'Content-Type': 'application/json', 'origin':'https://example.com' },
     body: JSON.stringify({ bookId: BOOK.id, conceptId: CONCEPT.id, question: 'Q', quote: '', history }),
   });
   const res = await handler.fetch(req);
@@ -294,7 +288,7 @@ test('ask handler: rejects chat history with invalid role → 400', async () => 
   const history = [{ role: 'admin', content: 'inject' }];
   const req = new Request('https://example.com/api/ask', {
     method: 'POST',
-    headers: { 'Content-Type': 'application/json', 'x-vercel-oidc-token': 'fake-token' },
+    headers: { 'Content-Type': 'application/json', 'origin':'https://example.com' },
     body: JSON.stringify({ bookId: BOOK.id, conceptId: CONCEPT.id, question: 'Q', quote: '', history }),
   });
   const res = await handler.fetch(req);
@@ -302,13 +296,13 @@ test('ask handler: rejects chat history with invalid role → 400', async () => 
 });
 
 test('ask handler: accepts valid request and returns answer from AI → 200', async t => {
-  t.mock.method(globalThis, 'fetch', mockTransport(200, gatewayResponse(JSON.stringify({answer:'Test answer',connectorId:null}))));
+  t.mock.method(globalThis, 'fetch', async (url:string)=>Response.json(url==='https://quota.example'?{result:1}:{candidates:[{content:{parts:[{text:'Test answer'}]}}]}));
   // Use a valid exact quote from the concept body.
   const validQuote = CONCEPT.body.slice(0, 40);
 
   const req = new Request('https://example.com/api/ask', {
     method: 'POST',
-    headers: { 'Content-Type': 'application/json', 'x-vercel-oidc-token': 'fake-token-for-unit-test' },
+    headers: { 'Content-Type': 'application/json', 'origin':'https://example.com' },
     body: JSON.stringify({ bookId: BOOK.id, conceptId: CONCEPT.id, question: 'What do cells do?', quote: validQuote }),
   });
   const res = await handler.fetch(req);
@@ -320,7 +314,7 @@ test('ask handler: accepts valid request and returns answer from AI → 200', as
 test('ask handler: empty question is rejected → 400', async () => {
   const req = new Request('https://example.com/api/ask', {
     method: 'POST',
-    headers: { 'Content-Type': 'application/json', 'x-vercel-oidc-token': 'fake-token' },
+    headers: { 'Content-Type': 'application/json', 'origin':'https://example.com' },
     body: JSON.stringify({ bookId: BOOK.id, conceptId: CONCEPT.id, question: '   ', quote: '' }),
   });
   const res = await handler.fetch(req);
@@ -331,7 +325,7 @@ test('ask handler: question over 2000 chars is rejected → 400', async () => {
   const longQuestion = 'q'.repeat(2001);
   const req = new Request('https://example.com/api/ask', {
     method: 'POST',
-    headers: { 'Content-Type': 'application/json', 'x-vercel-oidc-token': 'fake-token' },
+    headers: { 'Content-Type': 'application/json', 'origin':'https://example.com' },
     body: JSON.stringify({ bookId: BOOK.id, conceptId: CONCEPT.id, question: longQuestion, quote: '' }),
   });
   const res = await handler.fetch(req);
@@ -339,11 +333,11 @@ test('ask handler: question over 2000 chars is rejected → 400', async () => {
 });
 
 test('ask handler: accepts empty string for optional quote', async t => {
-  t.mock.method(globalThis, 'fetch', mockTransport(200, gatewayResponse(JSON.stringify({answer:'Test answer',connectorId:null}))));
+  t.mock.method(globalThis, 'fetch', async (url:string)=>Response.json(url==='https://quota.example'?{result:1}:{candidates:[{content:{parts:[{text:'Test answer'}]}}]}));
   // Should not throw a validation error for quote = "".
   const req = new Request('https://example.com/api/ask', {
     method: 'POST',
-    headers: { 'Content-Type': 'application/json', 'x-vercel-oidc-token': 'fake-token' },
+    headers: { 'Content-Type': 'application/json', 'origin':'https://example.com' },
     body: JSON.stringify({ bookId: BOOK.id, conceptId: CONCEPT.id, question: 'Tell me about cells', quote: '' }),
   });
   const res = await handler.fetch(req);
@@ -353,7 +347,7 @@ test('ask handler: accepts empty string for optional quote', async t => {
 test('ask handler: missing question field returns 400', async () => {
   const req = new Request('https://example.com/api/ask', {
     method: 'POST',
-    headers: { 'Content-Type': 'application/json', 'x-vercel-oidc-token': 'fake-token' },
+    headers: { 'Content-Type': 'application/json', 'origin':'https://example.com' },
     body: JSON.stringify({ bookId: BOOK.id, conceptId: CONCEPT.id, quote: '' }),
   });
   const res = await handler.fetch(req);
@@ -380,3 +374,12 @@ test('context builder includes concept body and outgoing connectors', () => {
   assert.ok('concept' in parsed, 'context must include concept');
   assert.ok('connectors' in parsed, 'context must include connectors');
 });
+
+for(const [quota,status] of [[{result:0},429],[{error:'offline'},503]] as const){
+  test('Gemini is skipped on quota status '+status,async t=>{
+    const transport=t.mock.method(globalThis,'fetch',async()=>Response.json(quota));
+    const req=new Request('https://example.com/api/ask',{method:'POST',headers:{origin:'https://example.com'},body:JSON.stringify({bookId:BOOK.id,conceptId:CONCEPT.id,question:'Why?'})});
+    assert.equal((await handler.fetch(req)).status,status);
+    assert.equal(transport.mock.callCount(),1);
+  });
+}

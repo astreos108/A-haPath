@@ -40,9 +40,9 @@ export function createGraph(canvas, labels, onChoose, onBackground) {
   const svg = el('svg', { class: 'tree-links', 'aria-hidden': 'true' });
   const defs = el('defs'), wires = el('g');
   // Route: a polyline for the path, plus a <g> of step dots for revisits
-  const routeLine = el('path', { class: 'tree-route' });
-  const routeDots = el('g', { class: 'tree-route-dots' });
-  svg.append(defs, wires, routeLine, routeDots);
+  const travel = el('g', {class:'travel-arrows'});
+  let transitions=[];
+  svg.append(defs, wires, travel);
   stage.insertBefore(svg, labels);
 
   const tip = document.querySelector('#graph-tooltip');
@@ -55,10 +55,29 @@ export function createGraph(canvas, labels, onChoose, onBackground) {
 
   const legend = document.createElement('div');
   legend.className = 'tree-legend';
-  legend.innerHTML =
-    '<span>Starting idea</span>' +
-    '<span><i class="depth-ramp"></i> Final concept</span>' +
-    '<span class="legend-route">→ Your path</span>';
+  legend.innerHTML='<div class="view-switch" role="group" aria-label="Map view"><button type="button" aria-pressed="true">Concept map</button><button type="button" aria-pressed="false">Your path</button></div><span class="map-caption"></span>';
+  const caption=legend.querySelector('.map-caption');
+  const [conceptButton,pathButton]=legend.querySelectorAll('button');
+  let pathMode=false;
+  function setView(showPath){
+    pathMode=showPath;
+    stage.classList.toggle('path-view',showPath);
+    conceptButton.setAttribute('aria-pressed',String(!showPath));
+    pathButton.setAttribute('aria-pressed',String(showPath));
+    wires.style.display=showPath?'none':'';
+    travel.style.display=showPath?'':'none';
+    caption.replaceChildren();
+    if(showPath && !route.length)caption.textContent='Open a concept to start your path.';
+    else {
+      const ramp=document.createElement('i');ramp.className='depth-ramp';
+      caption.append(showPath?'Earliest visit':'Starting concept',ramp,showPath?'Latest visit':'Final concept');
+    }
+    render();
+  }
+  legend.onpointerdown=e=>e.stopPropagation();
+  legend.onwheel=e=>e.stopPropagation();
+  conceptButton.onclick=()=>setView(false);
+  pathButton.onclick=()=>setView(true);
   stage.append(heading, legend);
 
   const camera = new PerspectiveCamera(40, 1, 0.1, 12000);
@@ -150,17 +169,14 @@ export function createGraph(canvas, labels, onChoose, onBackground) {
       gradient.setAttribute('x2', b.x); gradient.setAttribute('y2', b.y);
     }
     // Update route overlay — polyline + step dots (revisits shown as larger dots)
-    const steps = route.map(s => byId.get(s.conceptId)).filter(Boolean);
-    const segments = [];
-    for (let i = 1; i < steps.length; i++) {
-      const a = steps[i-1], b = steps[i];
-      const length = Math.hypot(b.x-a.x, b.y-a.y);
-      if (length <= a.clearance + b.clearance + 8) continue;
-      const dx = (b.x-a.x)/length, dy = (b.y-a.y)/length;
-      const x = b.x-dx*b.clearance, y = b.y-dy*b.clearance;
-      segments.push(`M${a.x+dx*a.clearance} ${a.y+dy*a.clearance} L${x} ${y} m${-dx*7-dy*3} ${-dy*7+dx*3} L${x} ${y} l${-dx*7+dy*3} ${-dy*7-dx*3}`);
+    if(!pathMode)return;
+    for(const {a,b,path} of transitions){
+      const length=Math.hypot(b.x-a.x,b.y-a.y);
+      if(length<=a.clearance+b.clearance+8){path.setAttribute('d','');continue;}
+      const dx=(b.x-a.x)/length,dy=(b.y-a.y)/length;
+      const x=b.x-dx*b.clearance,y=b.y-dy*b.clearance;
+      path.setAttribute('d',`M${a.x+dx*a.clearance} ${a.y+dy*a.clearance} L${x} ${y} m${-dx*7-dy*3} ${-dy*7+dx*3} L${x} ${y} l${-dx*7+dy*3} ${-dy*7-dx*3}`);
     }
-    routeLine.setAttribute('d',segments.join(' '));
   }
 
   let paused = false;
@@ -180,8 +196,8 @@ export function createGraph(canvas, labels, onChoose, onBackground) {
 
   function load(book) {
     labels.replaceChildren(); defs.replaceChildren(); wires.replaceChildren();
-    routeLine.setAttribute('d', ''); routeDots.replaceChildren();
-    nodes = []; links = []; route = []; byId = new Map();
+    travel.replaceChildren();transitions=[];
+    pathMode=false;nodes = []; links = []; route = []; byId = new Map();
     yaw = 0.24; pitch = 0.11; zoom = 1;
 
     const levels = buildLevels(book.concepts);
@@ -322,7 +338,27 @@ export function createGraph(canvas, labels, onChoose, onBackground) {
     load,
 
     select(id, steps) {
-      selected = id; route = steps; routeDots.replaceChildren();
+      selected=id;route=steps;
+      const visits=new Map(), latestEdges=new Map();
+      route.forEach(({conceptId},i)=>{
+        const sequence=visits.get(conceptId)||[];
+        sequence.push(i+1);visits.set(conceptId,sequence);
+        if(i)latestEdges.set(JSON.stringify([route[i-1].conceptId,conceptId]),i);
+      });
+      travel.replaceChildren();transitions=[];
+      for(const i of [...latestEdges.values()].sort((a,b)=>a-b)){
+        const a=byId.get(route[i-1].conceptId),b=byId.get(route[i].conceptId);
+        if(!a||!b||a===b)continue;
+        const gray=Math.round(177-121*(route.length===2?1:(i-1)/(route.length-2)));
+        const path=el('path',{fill:'none',stroke:`rgb(${gray} ${gray} ${gray})`,'stroke-width':2});
+        travel.append(path);transitions.push({a,b,path});
+      }
+      for(const n of nodes){
+        const sequence=visits.get(n.id)||[];
+        n.el.dataset.visits=sequence.length>3?sequence[0]+'…'+sequence.at(-1):sequence.join('·');
+        n.el.title=sequence.length?'Visits '+sequence.join(', '):'';
+      }
+      setView(pathMode);
       const visited = new Set(route.map(s => s.conceptId));
       nodes.forEach(n => {
         n.el.classList.toggle('visited', visited.has(n.id));
