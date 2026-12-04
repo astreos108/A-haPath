@@ -1,0 +1,1 @@
+{"name":"aha-validator","description":"Review A-haPath with project validation hooks enabled.","prompt":"Read AGENTS.md. Review the requested changes without expanding scope. Use the project Stop hook for validation. Never invoke another agent or the Kiro CLI recursively.","tools":["read","shell"],"includeMcpJson":false}

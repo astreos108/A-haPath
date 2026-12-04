@@ -1,0 +1,40 @@
+# Dependencies
+node_modules/
+
+# Build output
+build/
+dist/
+out/
+*.js.map
+
+# Local secrets and configuration
+.env
+.env.local
+.env.*.local
+*.pem
+*.key
+
+# Logs
+*.log
+npm-debug.log*
+
+# OS
+.DS_Store
+Thumbs.db
+
+# Editor
+.vscode/settings.json
+.idea/
+
+# Test coverage
+coverage/
+
+# NOTE: .kiro/ is intentionally NOT excluded.
+# It contains steering context, specs, and project configuration
+# that belong in version control alongside source code.
+
+# Local learner data
+.data/
+
+# Vercel local project binding
+.vercel/

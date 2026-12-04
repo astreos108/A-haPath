@@ -1,0 +1,55 @@
+# Build attribution
+
+## December 2, 2026 — Kiro CLI 3.8.1
+
+Kiro was invoked through its native CLI, using the authenticated AWS Builder ID session. Codex supplied a scoped task brief based on the user's confirmed requirements and architecture principles.
+
+- First run read the source documents and planned the work, but file writes were denied by a headless tool-permission mismatch.
+- A resumed session used the actual file-tool names and wrote AGENTS.md; three steering documents; requirements/design/tasks specs; package.json, tsconfig and .gitignore; identifiers and textbook domain validation; repository/event/guidance contracts; the publication workflow; graph projections; in-memory adapters; guidance/features notes; biology/math fixtures; and the initial domain tests.
+- The service then returned a throttling error. No further Kiro retries were made.
+- Kiro's tasks document prematurely marked unwritten files as complete. Codex corrected the record below rather than treating those claims as evidence.
+- Exact credit consumption has not been verified in the usage dashboard. Throttling is not proof that all 50 credits were consumed.
+
+## December 2, 2026 — Codex supporting work
+
+- Installed and verified Kiro CLI; recorded confirmed requirements, the supplied architecture document, and registration draft.
+- Installed pinned development dependencies and generated package-lock.json.
+- Added the missing principle type and dangling topic/principle reference validation.
+- Corrected learner-route projection to use recorded connector choices and preserve repeated visits; it no longer infers traversals from a set of visited nodes.
+- Isolated in-memory stored snapshots to prevent mutation through shared object aliases.
+- Marked AI-drafted fixtures pending review and corrected an empirical-law example incorrectly described as an axiom.
+- Added workflow, failure-path, persistence-isolation, and graph-route tests; updated Kiro's test helper for the principle field.
+- Wrote README and this attribution log, and corrected task status/provenance.
+- Verified `npm run check` and `npm test`: 27 tests passed, zero failures.
+
+## Evidence and limits
+
+## December 2, 2026 — Kiro resumed successfully at user request
+
+After the user explicitly requested continuation, Kiro resumed the same session for a bounded review rather than regenerating the scaffold. It reviewed the objective skill/content/tool model and actual-route semantics, directly reran type checking and all 27 tests successfully, and authored docs/KIRO-REVIEW.md without changing source files. The earlier throttling did not recur in this run. Exact credit consumption remains unverified.
+
+Kiro task brief and command logs are preserved under docs/build-evidence. These are actual task records, not a claim that Kiro built the entire product. No AI runtime, student UI, deployment, or GitHub push has been performed. No paid upgrade or credit purchase was authorized or initiated.
+
+### Codex browser preview — December 2, 2026
+
+Codex added `preview/server.ts` and the `npm run preview` command at the user’s request to showcase the foundation in T3’s side browser. It reads the existing Kiro-built fixtures and graph projection without mutating or publishing content. The preview provides concept navigation, question connectors, the full graph as labeled source/question/destination rows, reusable fact connections, objectives, and tools. No Kiro model call or credit spend was used for this interface.
+
+### Codex UI design — December 2, 2026
+
+Codex redesigned the preview from the user’s low-fidelity sketch using Mobbin references and Apple HIG guidance. Added semantic light/dark tokens, responsive three-pane reading layout, local per-concept notes and passage capture, explicit disconnected AI state, and progressive disclosure for facts and tools. Added no Kiro calls or model-credit spend. See `docs/design/README.md` for references, tradeoffs, and checks.
+
+### Floating workspace and persistent backend — Codex + Kiro, December 2
+
+Kiro CLI executed `docs/build-evidence/floating-workspace-kiro-task.md` and authored `src/fixtures/foundations.ts`, its graph tests, and `scripts/validate-project.sh`. Its exact metered credit consumption was not observed; the calls completed on the authenticated account without an upgrade. Kiro’s original output and results are preserved in ignored logs and `docs/KIRO-FOUNDATIONS-RESULT.md`.
+
+Codex built the Three.js workspace, physics layout, orbit/zoom, optional motion, actual connector trail, selection note floater, persisted notes/highlights, and Ask overlay. The server now uses file-backed learner storage, separate mutation workflows, and a replaceable guidance contract. An OpenAI Responses adapter uses a low-cost default model, a bounded response size, untrusted-source instructions, and structured optional connector suggestions; only valid outgoing connections are offered, never auto-followed. No live OpenAI call has been made: secure key creation is waiting on connector reauthentication.
+
+Codex corrected Kiro’s outdated hook format using current CLI V3 documentation. A bounded Kiro V3 turn fired the Stop hook; `docs/build-evidence/kiro-hook-last-run.json` records exit 0. The first hook attempt caught a Node strip-only TypeScript error, which Codex fixed before the successful run. This is actual hook execution, not configuration-only evidence.
+
+Codex rewrote the biology explanations from physical objects and familiar language, corrected the universal oxygen-use and 36–38 ATP claims, corrected venous saturation, removed question titles from concept nodes, and added actually-read OpenStax reference pages as learning resources. All material remains pending educator review. Original summaries and credits are not silently rewritten as if Kiro authored Codex’s corrections.
+
+## Codex — annotated monochrome workspace revision (2026-12-02)
+
+Codex implemented the glass Ask bar, map-only Library, quieter standalone reader, dot graph with directional arrows, per-node dragging, node and connector hover previews, unique concept coverage, inline expandable resource pills, and locally served KaTeX. Biology narrative now starts with observations; derivative explanation introduces the supporting facts before synthesis. Existing note highlights open a contextual read-only note rather than duplicating the note on save. Recorded traversal data remains intact.
+
+Verification: 69 tests passed, TypeScript and browser JavaScript syntax passed. Browser checks confirmed rendered LaTeX without parse errors, topic-specific Ask suggestions, resource expansion, hidden reader Library/brand, node preview, drag displacement, and unchanged node coordinates while paused. KaTeX 0.19.1 installed; npm audit reported zero vulnerabilities. OpenAI setup remains disconnected; no live answers claimed.

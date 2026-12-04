@@ -1,0 +1,1 @@
+{"version":"v1","hooks":[{"name":"Validate A-haPath after agent work","trigger":"Stop","action":{"type":"command","command":"bash scripts/kiro-validation-hook.sh"},"timeout":60}]}

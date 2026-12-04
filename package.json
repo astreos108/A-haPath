@@ -1,0 +1,20 @@
+{
+  "name": "a-hapath",
+  "version": "0.1.0",
+  "description": "Question-led interactive textbook platform for undergraduate students.",
+  "type": "module",
+  "scripts": {
+    "check": "tsc --noEmit",
+    "test": "node --experimental-strip-types --test tests/*.test.ts",
+    "preview": "node --env-file-if-exists=.env.local --experimental-strip-types preview/server.ts",
+    "build": "node --experimental-strip-types scripts/build-static.ts"
+  },
+  "devDependencies": {
+    "@types/node": "22.19.0",
+    "typescript": "5.9.3"
+  },
+  "dependencies": {
+    "katex": "^0.19.1",
+    "three": "^0.180.0"
+  }
+}
