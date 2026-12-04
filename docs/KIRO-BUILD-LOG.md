@@ -53,3 +53,7 @@ Codex rewrote the biology explanations from physical objects and familiar langua
 Codex implemented the glass Ask bar, map-only Library, quieter standalone reader, dot graph with directional arrows, per-node dragging, node and connector hover previews, unique concept coverage, inline expandable resource pills, and locally served KaTeX. Biology narrative now starts with observations; derivative explanation introduces the supporting facts before synthesis. Existing note highlights open a contextual read-only note rather than duplicating the note on save. Recorded traversal data remains intact.
 
 Verification: 69 tests passed, TypeScript and browser JavaScript syntax passed. Browser checks confirmed rendered LaTeX without parse errors, topic-specific Ask suggestions, resource expansion, hidden reader Library/brand, node preview, drag displacement, and unchanged node coordinates while paused. KaTeX 0.19.1 installed; npm audit reported zero vulnerabilities. OpenAI setup remains disconnected; no live answers claimed.
+
+## Codex — student prerequisite map redesign (2026-12-03)
+
+Codex replaced the floating Three.js graph presentation with a flat, left-to-right prerequisite tree. It added depth colors, directional branch lines, visible labels, node dragging, map panning and zoom, and a Reset map control. The existing prerequisite metadata and question connectors provide structure and hover questions. This is Codex work, not a new Kiro credit claim. TypeScript check, 69 tests, static build, JavaScript syntax, and desktop/mobile local browser checks passed.

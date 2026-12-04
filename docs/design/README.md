@@ -56,3 +56,9 @@ The later user direction supersedes this document's initial split-view design. T
 Current verification: 69 tests pass; the browser exercised a connector traversal, persisted a labeled demo note, restored its highlight after reload, opened Ask and displayed the real missing-key response, and confirmed no horizontal overflow at 390px. Live OpenAI responses are not verified because connector reauthentication is still required. No cloud deployment has been performed.
 
 Medical reading actually fetched for this revision: OpenStax Anatomy and Physiology 2e §3.2 (mitochondria and ATP), §22.1 (airways, alveoli, respiratory membrane), §22.4 (partial pressure, diffusion, gas/liquid distinction), and §22.5 (hemoglobin binding, cooperative saturation). The relevant pages are now linked as source reading in the app. Draft status remains pending; this is not a claim of comprehensive educator review.
+
+## Student prerequisite map · December 3, 2026
+
+The student map is now a flat, left-to-right prerequisite tree. The map uses a light grid and muted progression colors for concept depth; explored and current states also have distinct outlines so color is not the only cue. Connections are drawn from `prerequisiteConceptIds`, while existing question connectors supply hover text when a question matches a prerequisite. Nodes remain draggable, and the whole map pans and zooms. Small screens show the first column beside the Library and invite panning to later branches. Reset map returns the layout to its authored positions.
+
+Glass is reserved for functional overlays such as the Library, toolbar, and Ask bar; node surfaces are opaque for legibility. This follows `apple-design` guidance in `references/hig/liquid-glass.md` under “The two layers” and “Use Liquid Glass effects sparingly.” The graph is a student exploration view; visits are still separate from demonstrated mastery.

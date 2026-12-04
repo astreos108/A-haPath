@@ -1,36 +1,145 @@
-import * as THREE from '/vendor/three.module.js';
-export function createGraph(canvas,labels,onChoose,onBackground){
- const reduced=matchMedia('(prefers-reduced-motion: reduce)');
- const labelNodes=[];let renderer,scene,camera,book,nodes=[],edges=[],selected,route=[],paused=reduced.matches,mode=false,frame=0,angle=.22,tilt=.15,distance=42,drag=null,moved=false;
- const resize=()=>{if(!renderer)return;renderer.setSize(innerWidth,innerHeight,false);camera.aspect=innerWidth/innerHeight;camera.updateProjectionMatrix();};
- try{renderer=new THREE.WebGLRenderer({canvas,antialias:true,alpha:true});renderer.setPixelRatio(Math.min(devicePixelRatio,1.7));scene=new THREE.Scene();camera=new THREE.PerspectiveCamera(42,innerWidth/innerHeight,.1,200);scene.add(new THREE.HemisphereLight(0xffffff,0xaaaaaa,2.8));const light=new THREE.DirectionalLight(0xffffff,2);light.position.set(5,15,12);scene.add(light);resize();}catch{labels.classList.add('graph-fallback');const message=document.createElement('p');message.className='graph-unavailable';message.textContent='3D unavailable here. Use the concept list to explore.';labels.append(message);}
- function dispose(){for(const x of [...nodes.map(n=>n.mesh),...edges.flatMap(e=>[e.line,e.trail,e.arrow])]){if(!x)continue;scene?.remove(x);x.geometry.dispose();x.material.dispose();}for(const b of labelNodes)b.remove();labelNodes.length=0;nodes=[];edges=[];}
- function load(next){book=next;dispose();const count=book.concepts.length;const byId=new Map(book.concepts.map(c=>[c.id,c]));const levels=new Map();function level(id,seen=new Set()){if(levels.has(id))return levels.get(id);if(seen.has(id))return 0;const c=byId.get(id);const next=new Set(seen);next.add(id);const value=Math.max(0,...(c?.prerequisiteConceptIds||[]).map(prereq=>level(prereq,next)+1));levels.set(id,value);return value;}for(const c of book.concepts)level(c.id);const columns=new Map();for(const c of book.concepts){const l=levels.get(c.id);columns.set(l,[...(columns.get(l)||[]),c.id]);}const maxLevel=Math.max(...levels.values(),0);
-  nodes=book.concepts.map((c,i)=>{const l=levels.get(c.id),siblings=columns.get(l),row=siblings.indexOf(c.id);const pos=new THREE.Vector3((l-maxLevel/2)*7,(row-(siblings.length-1)/2)*5,0);let mesh;
-   if(scene){mesh=new THREE.Mesh(new THREE.SphereGeometry(.17,16,12),new THREE.MeshStandardMaterial({color:0x222222,roughness:.35}));mesh.position.copy(pos);scene.add(mesh);}
-   const el=document.createElement('button');el.className='node-label';el.setAttribute('aria-label',c.title);if(!scene)el.textContent=c.title;el.addEventListener('click',e=>{e.stopPropagation();if(!moved)onChoose(c.id);});labels.append(el);labelNodes.push(el);const node={id:c.id,pos,base:pos.clone(),v:new THREE.Vector3(),mesh,el};el.addEventListener('pointerdown',e=>{e.stopPropagation();moved=false;drag={x:e.clientX,y:e.clientY,node};el.setPointerCapture(e.pointerId);});el.addEventListener('pointermove',move);el.addEventListener('pointerup',()=>{drag=null;});el.addEventListener('pointercancel',()=>{drag=null;});el.addEventListener('pointerenter',e=>showTip(c.title,c.body.split(/(?<=[.!?]) /)[0],e.clientX,e.clientY));el.addEventListener('pointerleave',hideTip);el.addEventListener('focus',()=>{const r=el.getBoundingClientRect();showTip(c.title,c.body.split(/(?<=[.!?]) /)[0],r.right,r.top);});el.addEventListener('blur',hideTip);return node;});
-  edges=book.connectors.map(e=>{const s=nodes.find(n=>n.id===e.sourceConceptId),t=nodes.find(n=>n.id===e.destinationConceptId);let line;if(scene){line=new THREE.Line(new THREE.BufferGeometry().setFromPoints([s.pos,t.pos]),new THREE.LineBasicMaterial({color:0x999999,transparent:true,opacity:.45}));scene.add(line);}let trail,arrow;if(scene){trail=new THREE.Mesh(new THREE.CylinderGeometry(.035,.035,1,6),new THREE.MeshBasicMaterial({color:0x111111}));arrow=new THREE.Mesh(new THREE.ConeGeometry(.12,.32,8),new THREE.MeshBasicMaterial({color:0x111111}));scene.add(trail,arrow);}return {id:e.id,question:e.question,s,t,line,trail,arrow};});sync();
- }
- function sync(){const visited=new Set(route.map(s=>s.conceptId)),followed=new Set(route.map(s=>s.viaConnectorId).filter(Boolean));for(const n of nodes){n.el.classList.toggle('current',n.id===selected);n.el.classList.toggle('visited',visited.has(n.id));if(n.mesh){n.mesh.material.color.set(n.id===selected?0x111111:visited.has(n.id)?0x555555:0x999999);n.mesh.scale.setScalar(n.id===selected?1.9:1);}}for(const e of edges){if(e.trail){e.trail.visible=followed.has(e.id);e.arrow.visible=true;}if(e.line){e.line.material.color.set(followed.has(e.id)?0x111111:0x999999);e.line.material.opacity=followed.has(e.id)?.95:.45;}}}
- const tooltip=document.querySelector('#graph-tooltip');
- function hideTip(){tooltip.hidden=true;}
- function showTip(title,text,x,y){tooltip.replaceChildren();const strong=document.createElement('strong');strong.textContent=title;tooltip.append(strong,document.createTextNode(text));tooltip.hidden=false;tooltip.style.left=Math.max(8,Math.min(innerWidth-275,x+18))+'px';tooltip.style.top=Math.max(8,Math.min(innerHeight-tooltip.offsetHeight-15,y+18))+'px';}
- function move(e){if(drag){const dx=e.clientX-drag.x,dy=e.clientY-drag.y;if(Math.abs(dx)+Math.abs(dy)>2)moved=true;if(drag.node&&camera){const n=drag.node;const projection=n.pos.clone().project(camera);projection.x+=dx/innerWidth*2;projection.y-=dy/innerHeight*2;n.pos.copy(projection.unproject(camera));n.base.copy(n.pos);n.v.set(0,0,0);}else{angle-=dx*.004;tilt=Math.max(-1,Math.min(1,tilt+dy*.004));}drag.x=e.clientX;drag.y=e.clientY;hideTip();return;}
- if(!mode||!camera)return;let hit;for(const edge of edges){const a=edge.s.pos.clone().project(camera),b=edge.t.pos.clone().project(camera);const ax=(a.x+1)*innerWidth/2,ay=(1-a.y)*innerHeight/2,bx=(b.x+1)*innerWidth/2,by=(1-b.y)*innerHeight/2;const dx=bx-ax,dy=by-ay,t=Math.max(.08,Math.min(.92,((e.clientX-ax)*dx+(e.clientY-ay)*dy)/(dx*dx+dy*dy)));if(Math.hypot(e.clientX-ax-t*dx,e.clientY-ay-t*dy)<8){hit=edge;break;}}if(hit)showTip('Follow this question',hit.question,e.clientX,e.clientY);else hideTip();}
- canvas.addEventListener('pointerleave',hideTip);
- canvas.addEventListener('pointerdown',e=>{drag={x:e.clientX,y:e.clientY};moved=false;canvas.setPointerCapture(e.pointerId);});
- canvas.addEventListener('pointermove',move);
- canvas.addEventListener('pointerup',()=>{drag=null;if(!moved)onBackground();});
- canvas.addEventListener('wheel',e=>{if(!mode)return;e.preventDefault();distance=Math.max(24,Math.min(70,distance+e.deltaY*.025));},{passive:false});
- const applyMotionPreference=()=>{paused=reduced.matches;};reduced.addEventListener('change',applyMotionPreference);
- addEventListener('resize',resize);
- function tick(){frame=requestAnimationFrame(tick);if(document.hidden||!renderer||!book)return;
-  if(!paused){for(let i=0;i<nodes.length;i++){const n=nodes[i];if(drag?.node===n)continue;n.v.y+=Math.sin(performance.now()*.001+i)*.0015;n.v.addScaledVector(n.base.clone().sub(n.pos),.001);for(let j=i+1;j<nodes.length;j++){const other=nodes[j];const delta=n.pos.clone().sub(other.pos);const dist=Math.max(delta.lengthSq(),.5);delta.normalize().multiplyScalar(.018/dist);n.v.add(delta);other.v.sub(delta);}n.v.multiplyScalar(.96);n.pos.add(n.v);}
-   for(const e of edges){const delta=e.t.pos.clone().sub(e.s.pos);const length=delta.length();delta.normalize().multiplyScalar((length-12)*.00015);e.s.v.add(delta);e.t.v.sub(delta);}}
-  const fitDistance=distance*Math.max(1,1.25/camera.aspect);camera.position.set(Math.sin(angle)*fitDistance,Math.sin(tilt)*fitDistance*.55,Math.cos(angle)*fitDistance);camera.lookAt(mode&&innerWidth>900?-3:0,0,0);camera.updateMatrixWorld();
-  for(const n of nodes){n.mesh.position.copy(n.pos);const p=n.pos.clone().project(camera);n.el.style.left=((p.x+1)*innerWidth/2)+'px';n.el.style.top=((-p.y+1)*innerHeight/2)+'px';n.el.style.opacity=mode?'1':'.64';n.el.style.display=p.z>1?'none':'';}
-  for(const e of edges){const direction=e.t.pos.clone().sub(e.s.pos);const length=direction.length();const unit=direction.clone().normalize();e.trail.position.copy(e.s.pos).addScaledVector(direction,.5);e.trail.scale.y=length;e.trail.quaternion.setFromUnitVectors(new THREE.Vector3(0,1,0),unit);e.arrow.position.copy(e.s.pos).addScaledVector(direction,.84);e.arrow.quaternion.copy(e.trail.quaternion);const array=e.line.geometry.attributes.position.array;array[0]=e.s.pos.x;array[1]=e.s.pos.y;array[2]=e.s.pos.z;array[3]=e.t.pos.x;array[4]=e.t.pos.y;array[5]=e.t.pos.z;e.line.geometry.attributes.position.needsUpdate=true;e.line.geometry.computeBoundingSphere();}
-  renderer.render(scene,camera);
- }tick();
- return {load,select(id,steps){selected=id;route=steps;sync();},setMode(value){mode=value;hideTip();},toggleMotion(){paused=!paused;return paused;},paused:()=>paused,destroy(){cancelAnimationFrame(frame);dispose();renderer?.dispose();removeEventListener('resize',resize);reduced.removeEventListener('change',applyMotionPreference);}};
+// A two-dimensional prerequisite map. Questions may form cycles; prerequisites may not.
+export function createGraph(canvas, labels, onChoose, onBackground) {
+  const stage = canvas.parentElement;
+  canvas.hidden = true;
+  const svg = document.createElementNS('http://www.w3.org/2000/svg', 'svg');
+  svg.classList.add('tree-links');
+  svg.setAttribute('aria-hidden', 'true');
+  stage.insertBefore(svg, labels);
+  const tooltip = document.querySelector('#graph-tooltip');
+  const reduced = matchMedia('(prefers-reduced-motion: reduce)');
+  let book, nodes = [], links = [], selected, route = [], mode = false;
+  let paused = reduced.matches, offset = {x: 0, y: 0}, scale = 1, pointer = null, moved = false;
+  const palette = ['#5d6f82', '#47849a', '#5476ac', '#7765a7', '#9a6499', '#9b7265'];
+  const title = document.createElement('div');
+  title.className = 'tree-heading';
+  title.innerHTML = '<span>YOUR LEARNING PATH</span><strong>Ideas build on ideas.</strong><small>Follow a question or open a concept to explore.</small>';
+  stage.append(title);
+  const legend = document.createElement('div');
+  legend.className = 'tree-legend';
+  legend.innerHTML = '<span><i class="legend-dot is-current"></i> Current</span><span><i class="legend-dot is-visited"></i> Explored</span><span><i class="legend-dot"></i> To explore</span>';
+  stage.append(legend);
+  function depthMap(concepts) {
+    const byId = new Map(concepts.map(c => [c.id, c])), depths = new Map();
+    function visit(id, seen = new Set()) {
+      if (depths.has(id)) return depths.get(id);
+      if (seen.has(id)) return 0;
+      const next = new Set(seen); next.add(id);
+      const value = Math.max(0, ...(byId.get(id)?.prerequisiteConceptIds || []).map(parent => visit(parent, next) + 1));
+      depths.set(id, value); return value;
+    }
+    concepts.forEach(c => visit(c.id)); return depths;
+  }
+  function hideTip() { tooltip.hidden = true; }
+  function showTip(heading, detail, x, y) {
+    tooltip.replaceChildren();
+    const strong = document.createElement('strong'); strong.textContent = heading;
+    tooltip.append(strong, document.createTextNode(detail));
+    tooltip.hidden = false;
+    tooltip.style.left = Math.max(8, Math.min(innerWidth - 275, x + 18)) + 'px';
+    tooltip.style.top = Math.max(8, Math.min(innerHeight - tooltip.offsetHeight - 15, y + 18)) + 'px';
+  }
+  function layout() {
+    if (!book) return;
+    const width = innerWidth, height = innerHeight;
+    svg.setAttribute('viewBox', `0 0 ${width} ${height}`);
+    const left = mode ? (width > 800 ? 300 : 180) : 40;
+    const right = 60;
+    const usable = Math.max(380, width - left - right);
+    const depths = depthMap(book.concepts), max = Math.max(...depths.values(), 0);
+    const columns = new Map();
+    for (const c of book.concepts) {
+      const level = depths.get(c.id);
+      columns.set(level, [...(columns.get(level) || []), c.id]);
+    }
+    for (const node of nodes) {
+      const group = columns.get(node.level), row = group.indexOf(node.id);
+      node.x = width <= 800 ? left + 70 + node.level * 175 : left + 75 + (max ? node.level / max : .5) * Math.max(100, usable - 180);
+      node.y = 240 + (row + 1) / (group.length + 1) * Math.max(220, height - 380);
+      if (node.manual) { node.x += node.manual.x; node.y += node.manual.y; }
+    }
+    draw();
+  }
+  function position(node) { return {x: node.x * scale + offset.x, y: node.y * scale + offset.y}; }
+  function draw() {
+    if (!book) return;
+    svg.replaceChildren();
+    for (const link of links) {
+      const a = position(link.from), b = position(link.to);
+      const path = document.createElementNS('http://www.w3.org/2000/svg', 'path');
+      const bend = Math.max(35, Math.abs(b.x - a.x) * .4);
+      path.setAttribute('d', `M ${a.x} ${a.y} C ${a.x + bend} ${a.y}, ${b.x - bend} ${b.y}, ${b.x} ${b.y}`);
+      path.classList.add('tree-link');
+      if (route.some(step => step.viaConnectorId === link.connector?.id)) path.classList.add('is-followed');
+      path.style.setProperty('--branch-color', palette[Math.min(link.to.level, palette.length - 1)]);
+      svg.append(path);
+      const hit = document.createElementNS('http://www.w3.org/2000/svg', 'path');
+      hit.setAttribute('d', path.getAttribute('d'));
+      hit.classList.add('tree-link-hit');
+      hit.addEventListener('pointermove', e => showTip('Question on this path', link.connector?.question || `What must you understand about ${link.from.concept.title} to reach ${link.to.concept.title}?`, e.clientX, e.clientY));
+      hit.addEventListener('pointerleave', hideTip);
+      if (link.connector) hit.addEventListener('click', e => { e.stopPropagation(); onChoose(link.to.id); });
+      svg.append(hit);
+      const arrow = document.createElementNS('http://www.w3.org/2000/svg', 'path');
+      arrow.setAttribute('d', `M ${b.x - 15} ${b.y - 5} L ${b.x - 6} ${b.y} L ${b.x - 15} ${b.y + 5}`);
+      arrow.classList.add('tree-arrow');
+      arrow.style.stroke = palette[Math.min(link.to.level, palette.length - 1)];
+      svg.append(arrow);
+    }
+    for (const node of nodes) {
+      const p = position(node);
+      node.el.style.left = `${p.x}px`;
+      node.el.style.top = `${p.y}px`;
+      node.el.style.setProperty('--node-color', palette[Math.min(node.level, palette.length - 1)]);
+    }
+  }
+  function sync() {
+    const visited = new Set(route.map(s => s.conceptId));
+    for (const node of nodes) {
+      node.el.classList.toggle('current', node.id === selected);
+      node.el.classList.toggle('visited', visited.has(node.id));
+    }
+    draw();
+  }
+  function load(next) {
+    book = next; labels.replaceChildren(); nodes = []; links = []; offset = {x: 0, y: 0}; scale = 1;
+    const depths = depthMap(book.concepts);
+    for (const concept of book.concepts) {
+      const el = document.createElement('button'); el.type = 'button'; el.className = 'tree-concept';
+      const dot = document.createElement('span'); dot.className = 'tree-concept-dot'; dot.setAttribute('aria-hidden', 'true');
+      const text = document.createElement('span'); text.className = 'tree-concept-title'; text.textContent = concept.title;
+      el.append(dot, text); el.setAttribute('aria-label', concept.title);
+      const node = {id: concept.id, concept, level: depths.get(concept.id), el, x: 0, y: 0}; nodes.push(node);
+      el.addEventListener('click', e => { e.stopPropagation(); if (!moved) onChoose(node.id); moved = false; });
+      el.addEventListener('pointerdown', e => { e.stopPropagation(); moved = false; pointer = {id: e.pointerId, x: e.clientX, y: e.clientY, node}; el.setPointerCapture(e.pointerId); });
+      el.addEventListener('pointermove', e => {
+        if (!pointer || pointer.node !== node) return;
+        const dx = e.clientX - pointer.x, dy = e.clientY - pointer.y;
+        if (Math.abs(dx) + Math.abs(dy) > 2) moved = true;
+        node.manual ??= {x: 0, y: 0}; node.manual.x += dx / scale; node.manual.y += dy / scale;
+        node.x += dx / scale; node.y += dy / scale; pointer.x = e.clientX; pointer.y = e.clientY; hideTip(); draw();
+      });
+      el.addEventListener('pointerup', () => { pointer = null; });
+      el.addEventListener('pointercancel', () => { pointer = null; });
+      el.addEventListener('pointerenter', e => { if (!pointer) showTip(concept.title, concept.body.split(/(?<=[.!?]) /)[0], e.clientX, e.clientY); });
+      el.addEventListener('pointerleave', hideTip);
+      el.addEventListener('focus', () => { const r = el.getBoundingClientRect(); showTip(concept.title, concept.body.split(/(?<=[.!?]) /)[0], r.right, r.top); });
+      el.addEventListener('blur', hideTip);
+      labels.append(el);
+    }
+    const byId = new Map(nodes.map(n => [n.id, n]));
+    for (const to of nodes) for (const parentId of to.concept.prerequisiteConceptIds || []) {
+      const from = byId.get(parentId); if (!from) continue;
+      const connector = book.connectors.find(c => c.sourceConceptId === parentId && c.destinationConceptId === to.id);
+      links.push({from, to, connector});
+    }
+    title.querySelector('span').textContent = `${book.title.toUpperCase()} · PREREQUISITE MAP`;
+    layout(); sync();
+  }
+  stage.addEventListener('pointerdown', e => { if (e.target !== stage && e.target !== canvas && e.target !== svg) return; pointer = {id: e.pointerId, x: e.clientX, y: e.clientY}; moved = false; stage.setPointerCapture(e.pointerId); });
+  stage.addEventListener('pointermove', e => { if (!pointer || pointer.node) return; const dx = e.clientX - pointer.x, dy = e.clientY - pointer.y; if (Math.abs(dx) + Math.abs(dy) > 2) moved = true; offset.x += dx; offset.y += dy; pointer.x = e.clientX; pointer.y = e.clientY; draw(); });
+  stage.addEventListener('pointerup', () => { if (pointer && !pointer.node && !moved) onBackground(); pointer = null; });
+  stage.addEventListener('wheel', e => { if (!mode) return; e.preventDefault(); scale = Math.max(.65, Math.min(1.45, scale - e.deltaY * .001)); draw(); }, {passive: false});
+  const onResize = () => layout(); addEventListener('resize', onResize);
+  return {load, select(id, steps) { selected = id; route = steps; sync(); }, setMode(value) { mode = value; stage.classList.toggle('tree-active', value); hideTip(); layout(); }, resetView() { offset = {x: 0, y: 0}; scale = 1; for (const node of nodes) node.manual = null; layout(); }, destroy() { removeEventListener('resize', onResize); svg.remove(); title.remove(); legend.remove(); labels.replaceChildren(); }};
 }
