@@ -40,3 +40,4 @@ coverage/
 .vercel/
 .vercel
 .env*
+/brag-output/judge-walkthrough.mp4

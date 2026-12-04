@@ -1,6 +1,6 @@
 # A-haPath demo cut
 
-The silent [screen recording](../../brag-output/judge-walkthrough.mp4) is source footage from the public demo. Use the [gallery](gallery/) for readable holds and the [slide script](KIROWEEN-SLIDES.md) for the accompanying deck.
+The private editing copy is saved locally as `brag-output/judge-walkthrough.mp4`. Use the [gallery](gallery/) for readable holds and the [slide script](KIROWEEN-SLIDES.md) for the accompanying deck.
 
 | Time | Picture | Voice |
 |---|---|---|
