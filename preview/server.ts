@@ -11,9 +11,9 @@ import {askConcept} from '../src/workflows/ask-concept.ts';
 import { OpenAIGuidanceProvider } from '../src/adapters/openai-guidance-provider.ts';
 import type { GuidanceProvider } from '../src/contracts/guidance-provider.ts';
 const books=[biologyFoundations,mathFoundations];
-const assets=new Map(['styles.css','client.js','graph.js'].map(file=>['/'+file,{url:new URL(file,import.meta.url),type:file.endsWith('.css')?'text/css':'text/javascript'}]));
+const assets=new Map(['styles.css','client.js','graph.js','classroom.css','classroom.js','classroom.html'].map(file=>['/'+file,{url:new URL(file,import.meta.url),type:file.endsWith('.css')?'text/css':file.endsWith('.html')?'text/html':'text/javascript'}]));
 for(const file of ['three.module.js','three.core.js'])assets.set('/vendor/'+file,{url:new URL('../node_modules/three/build/'+file,import.meta.url),type:'text/javascript'});
-for(const file of ['katex.mjs','katex.min.css'])assets.set('/vendor/katex/'+file,{url:new URL('../node_modules/katex/dist/'+file,import.meta.url),type:file.endsWith('.css')?'text/css':'text/javascript'});
+for(const file of ['katex.mjs','katex.min.css'])assets.set('/vendor/katex/'+file,{url:new URL('../node_modules/katex/dist/'+file,import.meta.url),type:file.endsWith('.css')?'text/css':file.endsWith('.html')?'text/html':'text/javascript'});
 for(const file of await readdir(new URL('../node_modules/katex/dist/fonts/',import.meta.url)))assets.set('/vendor/katex/fonts/'+file,{url:new URL('../node_modules/katex/dist/fonts/'+file,import.meta.url),type:file.endsWith('.woff2')?'font/woff2':'font/woff'});
 const store=new LearnerStore(fileURLToPath(new URL('../.data/learners',import.meta.url)));
 const requests=new Map<string,{count:number;at:number}>();
@@ -31,6 +31,7 @@ export function makeServer(provider?:GuidanceProvider,learnerStore=store){return
   let session=req.headers.cookie?.match(/(?:^|;\s*)aha_session=([a-f0-9]{48})(?:;|$)/)?.[1];
   if(!session){session=randomBytes(24).toString('hex');res.setHeader('Set-Cookie',`aha_session=${session}; HttpOnly; SameSite=Strict; Path=/; Max-Age=2592000`);}
   if(url.pathname==='/'&&req.method==='GET'){res.writeHead(200,{...headers,'Content-Type':'text/html; charset=utf-8'});res.end(render());return;}
+  if(url.pathname==='/textbooks.json'&&req.method==='GET'){send(200,books);return;}
   if(url.pathname==='/api/textbooks'&&req.method==='GET'){send(200,books);return;}
   if(url.pathname==='/api/state'&&req.method==='GET'){send(200,await learnerStore.read(session));return;}
   if(url.pathname==='/api/health'&&req.method==='GET'){send(200,{ok:true,aiConfigured:!!provider,books:books.length});return;}

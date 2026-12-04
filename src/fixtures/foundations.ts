@@ -217,6 +217,7 @@ export const biologyFoundations: Textbook = {
     // 1. Cells and what they need
     {
       id: conceptId("bf-concept-cells-and-needs"),
+      prerequisiteConceptIds: [],
       title: "Cells and their energy needs",
       body:
         "Your body is made of cells: small living units enclosed by a membrane, a thin boundary that separates their inside from their surroundings. Cells do jobs such as moving a muscle or sending a nerve signal. Those jobs require energy. Food supplies molecules, including the sugar glucose, that can be broken down to release energy.\n\nCells transfer some of that energy into ATP, a small molecule that can supply energy to other chemical reactions. Most human cells have mitochondria, structures where oxygen helps complete an efficient energy-releasing process called aerobic respiration. Oxygen is used, and carbon dioxide and water are produced. Some cells are exceptions: mature red blood cells have no mitochondria and make ATP without using the oxygen they carry.\n\nThis creates a transport problem. How can oxygen from the air reach cells deep inside your body, and how can their carbon dioxide get back out? Your lungs exchange gases with the air; your circulating blood carries gases between lungs and tissues.",
@@ -227,6 +228,7 @@ export const biologyFoundations: Textbook = {
     // 2. How air reaches the alveoli
     {
       id: conceptId("bf-concept-air-to-alveoli"),
+      prerequisiteConceptIds: [],
       title: "Airways and alveoli",
       body:
         "Air passes down the trachea, or windpipe, into two branching tubes called bronchi. Their smaller branches, called bronchioles, end in clusters of tiny air sacs called alveoli. An alveolus is one of these sacs; alveoli is the plural. Its inside contains air, while tiny blood vessels wrap around its outside. Air and blood normally stay in separate spaces.\n\nThe diaphragm is a broad muscle below the lungs. When it contracts, the chest expands and pressure inside the lungs falls slightly below the pressure outside. Air then flows inward. When the breathing muscles relax during a quiet breath, the lungs recoil and air flows out. This movement refreshes the air in the sacs.\n\nThe sacs have thin walls. A gas must cross this thin boundary to get from the air to the surrounding blood. Breathing brings air close to blood; it does not, by itself, explain how oxygen crosses that boundary.",
@@ -237,6 +239,7 @@ export const biologyFoundations: Textbook = {
     // 3. Partial pressure — what it is and why it matters
     {
       id: conceptId("bf-concept-partial-pressure"),
+      prerequisiteConceptIds: [],
       title: "Partial pressure",
       body:
         "Gas molecules move and collide with surrounding surfaces. Those collisions create pressure. The pressure contributed by just one kind of gas is its partial pressure. For an ideal gas mixture, its partial pressure equals its fraction of the mixture multiplied by total pressure.\n\nFor example, dry air containing 21% oxygen at a total pressure of 760 mmHg has an oxygen partial pressure of about 160 mmHg: 0.21 × 760. Here mmHg is a pressure unit, and 760 mmHg is the assumed total pressure. Air inside the lungs is warmed, humidified, and mixed with gas already present, so this dry-air value is not the oxygen pressure in an alveolus.\n\nOxygen also dissolves in liquid. Its dissolved partial pressure describes its tendency to leave the liquid for a gas phase. Across a gas-permeable boundary, a higher oxygen partial pressure on one side than the other supports net movement toward the lower side. Oxygen bound to hemoglobin adds carrying capacity but does not directly set dissolved oxygen partial pressure.",
@@ -247,6 +250,7 @@ export const biologyFoundations: Textbook = {
     // 4. Diffusion across the alveolar membrane
     {
       id: conceptId("bf-concept-alveolar-diffusion"),
+      prerequisiteConceptIds: [conceptId("bf-concept-air-to-alveoli"), conceptId("bf-concept-partial-pressure")],
       title: "Gas exchange at the alveolus",
       body:
         "An alveolus is a tiny air sac with a thin wall. A capillary is a tiny blood vessel alongside it. Their walls and the thin space between them form the air–blood exchange barrier. Oxygen can dissolve into this barrier and cross it by diffusion: random molecular motion with a net flow down a partial-pressure difference.\n\nFor an illustrative healthy resting comparison, assume alveolar oxygen partial pressure is about 100 mmHg and blood arriving at the lung capillary is about 40 mmHg. Oxygen therefore moves into the blood overall. These are approximate pressures, not percentages of hemoglobin saturation. As blood gains oxygen, its dissolved oxygen pressure rises and the difference becomes smaller.\n\nA broad exchange surface and a thin barrier help this happen rapidly. Carbon dioxide usually has the opposite pressure difference, so it diffuses from blood toward alveolar air and can then be breathed out. Diffusion explains crossing; blood circulation explains delivery to distant cells.",
@@ -257,6 +261,7 @@ export const biologyFoundations: Textbook = {
     // 5. Circulation and capillaries — getting blood to tissues
     {
       id: conceptId("bf-concept-circulation"),
+      prerequisiteConceptIds: [conceptId("bf-concept-cells-and-needs")],
       title: "Blood circulation and capillaries",
       body:
         "Blood is a moving liquid containing cells. Its liquid component is plasma. Red blood cells are small cells suspended in the plasma that carry most of the blood's oxygen. The heart is a muscular pump that keeps blood moving through tubes called blood vessels.\n\nBlood takes two connected trips. From the right side of the heart it travels through the lungs and returns to the left side. From the left side it travels through the rest of the body and returns to the right side. These are the pulmonary and systemic circuits. Arteries carry blood away from the heart; veins return it. Those names describe direction, not oxygen content.\n\nBetween arteries and veins are networks of tiny vessels called capillaries. Their thin walls place blood close to nearby cells without mixing blood directly into those cells. In the lungs, capillaries wrap around air sacs. In tissues, capillaries pass near working cells. These two locations let the same moving blood pick up oxygen in one place and release it in another.",
@@ -267,6 +272,7 @@ export const biologyFoundations: Textbook = {
     // 6. Red blood cells and hemoglobin loading
     {
       id: conceptId("bf-concept-hemoglobin-loading"),
+      prerequisiteConceptIds: [conceptId("bf-concept-circulation"), conceptId("bf-concept-alveolar-diffusion")],
       title: "Red cells and hemoglobin loading",
       body:
         "A little oxygen dissolves in blood plasma, its liquid component. Much more binds to hemoglobin, a protein packed inside red blood cells. Binding is reversible: oxygen can attach and later detach. Each normal adult hemoglobin molecule has four iron-containing sites, and each site can bind one oxygen molecule.\n\nBinding one oxygen makes other sites more likely to bind it. This is cooperative binding. A graph of oxygen pressure against the fraction of occupied sites therefore has a bent, S-like shape rather than a straight line. Saturation is the percentage of available binding sites occupied by oxygen. It is different from partial pressure, which concerns dissolved oxygen.\n\nIn the lungs, high oxygen partial pressure favors binding. In a typical resting example, incoming mixed venous blood at about 40 mmHg is roughly 75% saturated; at about 100 mmHg it approaches 97–98% saturation. These are approximations for healthy adult hemoglobin under ordinary conditions, not fixed values for every person.",
@@ -277,6 +283,7 @@ export const biologyFoundations: Textbook = {
     // 7. Tissue oxygen unloading and the Bohr effect
     {
       id: conceptId("bf-concept-bohr-unloading"),
+      prerequisiteConceptIds: [conceptId("bf-concept-hemoglobin-loading"), conceptId("bf-concept-partial-pressure")],
       title: "Oxygen unloading and the Bohr effect",
       body:
         "Working cells consume oxygen. This lowers oxygen partial pressure near them relative to the blood that arrives. Dissolved oxygen diffuses from blood toward the cells, and some oxygen bound to hemoglobin detaches to replace it. The falling pressure therefore favors unloading.\n\nCells also produce carbon dioxide. Some carbon dioxide reacts with water through a series of reactions that can increase hydrogen-ion concentration. The pH scale describes this: a lower pH means a higher hydrogen-ion concentration. Increased carbon dioxide and lower pH reduce hemoglobin's oxygen affinity, meaning its tendency to hold oxygen at a given oxygen pressure. This is the Bohr effect.\n\nOn an oxygen–hemoglobin curve, reduced affinity appears as a rightward shift: at the same oxygen partial pressure, fewer binding sites remain occupied. More oxygen can be released to tissue. This supplements the pressure-driven unloading; it does not require all working tissues to produce lactate or become severely acidic.",
@@ -287,6 +294,7 @@ export const biologyFoundations: Textbook = {
     // 8. Random molecular motion and diffusion from first principles
     {
       id: conceptId("bf-concept-diffusion-mechanism"),
+      prerequisiteConceptIds: [conceptId("bf-concept-partial-pressure")],
       title: "Diffusion from random motion",
       body:
         "At ordinary temperatures, molecules already move randomly. Imagine many oxygen molecules on one side of a thin, permeable boundary and fewer on the other. Molecules cross in both directions. More start on the crowded side, so more cross from that side during the same interval. The difference between the two crossing rates is net movement.\n\nThis spreading is diffusion. It does not need a molecular pump or direct ATP spending at the crossing point. Movement in both directions continues even when there is no net movement. For oxygen crossing between air and liquid, compare oxygen partial pressures, not simply the total numbers of oxygen molecules in different materials.\n\nA larger exchange area provides more places to cross. A thinner boundary shortens the crossing distance. A larger partial-pressure difference increases the net drive. These relationships explain why lung air sacs are numerous and their exchange walls are thin.",
@@ -601,6 +609,7 @@ export const mathFoundations: Textbook = {
     // 1. Functions: input/output
     {
       id: conceptId("mf-concept-functions"),
+      prerequisiteConceptIds: [],
       title: "Functions: inputs and outputs",
       body:
         "A function is a rule. You feed it an input — a number, a time, a temperature — and it produces exactly one output. That 'exactly one' rule is what distinguishes a function from a vague relationship: every input has a definite answer.\n\nA useful way to picture this is a machine with a slot: you drop a number in the top, the machine processes it, and one result comes out the bottom. The collection of numbers you are allowed to feed in is the domain; the collection of values that can come out is the range.\n\nLinear functions — like $f(x) = 3x + 2$ — are the simplest case: a constant rate of change. For every one unit you increase x, the output increases by exactly 3. Functions become interesting when this rate is not constant: a falling object accelerates, a population grows exponentially, a drug concentration peaks and declines.",
@@ -611,6 +620,7 @@ export const mathFoundations: Textbook = {
     // 2. What does change mean for a function?
     {
       id: conceptId("mf-concept-change"),
+      prerequisiteConceptIds: [conceptId("mf-concept-functions")],
       title: "Change in input and output",
       body:
         "When a function changes, its output value shifts as the input moves. The simplest question we can ask is: how much did the output change, and over how big an input change did that happen?\n\nFor a linear function, this ratio is constant everywhere. But for a curve — say, the height of a ball thrown upward — the ratio changes from moment to moment. At the peak of the arc, the ball is not rising or falling at all; just before and just after, it is. The function itself does not 'know' about rates; the rate is something we calculate from comparing output values at two input positions.\n\nFormalising this question — given two input values a and a+h, how much does the output change per unit of input? — is the starting point for differential calculus.",
@@ -621,6 +631,7 @@ export const mathFoundations: Textbook = {
     // 3. Average rate of change — the difference quotient
     {
       id: conceptId("mf-concept-average-rate"),
+      prerequisiteConceptIds: [conceptId("mf-concept-change")],
       title: "Average rate of change",
       body:
         "Given a function f and two input values a and a+h, the average rate of change over that interval is the ratio of the output change to the input change: $\\frac{f(a+h)-f(a)}{h}$. This is called the difference quotient.\n\nGeometrically, this ratio is the slope of the secant line — the straight line that passes through the two points (a, f(a)) and (a+h, f(a+h)) on the graph. 'Secant' just means 'cutting': the line cuts across the curve at two points.\n\nThe average rate tells you: on the whole, how fast was the function changing across this stretch? It is not the same as how fast it was changing at a single instant — it averages the behaviour over the entire interval. For a linear function, the secant is always the function itself, so average rate equals the constant slope. For a curve, the secant's slope depends on both which point you start at and how wide the interval is.",
@@ -631,6 +642,7 @@ export const mathFoundations: Textbook = {
     // 4. What happens as the interval shrinks?
     {
       id: conceptId("mf-concept-shrinking-interval"),
+      prerequisiteConceptIds: [conceptId("mf-concept-average-rate")],
       title: "Shrinking intervals",
       body:
         "Fix the left endpoint a and let h get smaller and smaller. Each time you shrink h, you pick a right endpoint closer to a, and the secant line rotates around the fixed point (a, f(a)). Its slope changes with every new h.\n\nYou can compute the difference quotient for h = 1, then h = 0.1, then h = 0.01, and so on. For many functions, these values approach a single number. For example, if $f(x)=x^2$, the difference quotient $\\frac{f(a+h)-f(a)}{h}=\\frac{2ah+h^2}{h}=2a+h$. As $h\\to 0$, this approaches 2a — a definite number that depends on where a is, but not on h at all.\n\nNot every function behaves this way. At a sharp corner (like the tip of |x|), the slope approaches different values from the left and right as $h\\to 0$, so no unique limit exists. This is the concept that separates 'continuous but not smooth' from 'differentiable'.",
@@ -641,6 +653,7 @@ export const mathFoundations: Textbook = {
     // 5. The derivative — the limit of the difference quotient
     {
       id: conceptId("mf-concept-derivative"),
+      prerequisiteConceptIds: [conceptId("mf-concept-shrinking-interval")],
       title: "The derivative",
       body:
         "Two input values separated by a nonzero interval give an average rate of change. As that interval shrinks, the averages may approach one finite number. That limiting value defines the rate at a single input.\n\nTaking the limit of the difference quotient as $h\\to 0$ yields the derivative at a: $f'(a) = \\lim_{h\\to 0} \\frac{f(a+h)-f(a)}{h}$. When this limit exists, f is said to be differentiable at a.\n\nThe derivative is the instantaneous rate of change — not an average over an interval, but the rate at a single precise instant. Geometrically, the secant line has become the tangent line: the line through (a, f(a)) with slope f′(a) that gives the local linear approximation. A tangent can meet the curve elsewhere too.\n\nThe derivative is also a function in its own right: for each input a where the limit exists, f′(a) produces one output. A function can be continuous without having a derivative at every point (a sharp corner blocks it), but it cannot be differentiable at a point without being continuous there.",
@@ -651,6 +664,7 @@ export const mathFoundations: Textbook = {
     // 6. Interpreting the derivative — what does the number mean?
     {
       id: conceptId("mf-concept-derivative-interpretation"),
+      prerequisiteConceptIds: [conceptId("mf-concept-derivative")],
       title: "Interpreting a derivative",
       body:
         "A derivative value like f′(3) = 5 means: at the input x = 3, the function's output is increasing at a rate of 5 units of output per 1 unit of input. If f measures position in metres and the input is time in seconds, then f′(3) = 5 means the object is moving at 5 m/s at t = 3.\n\nA positive derivative means the function is rising at that input; a negative derivative means it is falling; a derivative of zero means the function is momentarily flat — neither rising nor falling. These zero-derivative points are candidates for local maxima and minima.\n\nThe tangent line at any point carries all this information geometrically. Its slope is the derivative; its y-intercept can be found from the point-slope form $y-f(a)=f'(a)(x-a)$. This linear approximation is surprisingly useful: near x = a, the tangent line closely tracks the function, which is the foundation for Newton's method, linearisation in physics, and error analysis.",

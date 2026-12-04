@@ -74,6 +74,8 @@ export interface Concept {
   readonly factIds: readonly FactId[];
   /** IDs of resources associated with this concept. */
   readonly resourceIds: readonly ResourceId[];
+  /** Concepts that should be understood first; separate from curiosity connectors. */
+  readonly prerequisiteConceptIds?: readonly ConceptId[];
 }
 
 // ---------------------------------------------------------------------------
@@ -166,7 +168,8 @@ export type ValidationIssueKind =
   | "objectiveDanglingFact"
   | "objectiveDanglingTool"
   | "danglingTopicConcept"
-  | "danglingPrincipleReference";
+  | "danglingPrincipleReference"
+  | "invalidPrerequisite";
 
 export interface ValidationIssue {
   readonly kind: ValidationIssueKind;
@@ -295,6 +298,11 @@ export function validateTextbook(textbook: Textbook): ValidationIssue[] {
           message: `Concept "${concept.id}" references unknown fact "${fid}".`,
           ids: [concept.id, fid],
         });
+      }
+    }
+    for (const prerequisiteId of concept.prerequisiteConceptIds ?? []) {
+      if (prerequisiteId === concept.id || !textbook.concepts.some(item => item.id === prerequisiteId)) {
+        issues.push({kind:"invalidPrerequisite",message:`Concept "${concept.id}" has invalid prerequisite "${prerequisiteId}".`,ids:[concept.id,prerequisiteId]});
       }
     }
     // --- Concept: dangling resource refs ---

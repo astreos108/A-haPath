@@ -43,3 +43,7 @@ Kiro authored foundational domain scaffolding, the initial lesson fixtures and f
 ## License
 
 Apache-2.0. See [LICENSE](LICENSE) and [NOTICE](NOTICE). External learning resources linked from the app retain their own terms.
+
+## Professor studio demo
+
+Open `/classroom.html` to inspect five fictional students across biology and mathematics. The prerequisite skill trees distinguish concepts explored from understanding demonstrated. The professor role can draft a topic, add concept narratives, prerequisites, guiding questions, and source links, then preview the result as a student. Drafts remain in this browser's local storage; the sample student states are illustrative, not live assessment data. Content requires educator review before classroom use.
