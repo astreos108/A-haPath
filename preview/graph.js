@@ -56,9 +56,8 @@ export function createGraph(canvas, labels, onChoose, onBackground) {
   const legend = document.createElement('div');
   legend.className = 'tree-legend';
   legend.innerHTML =
-    '<span><i class="legend-dot"></i> To explore</span>' +
-    '<span><i class="legend-dot is-visited"></i> Explored</span>' +
-    '<span><i class="legend-dot is-current"></i> Current</span>' +
+    '<span><i class="map-key start"></i> Starting idea</span>' +
+    '<span><i class="map-key end"></i> Final concept</span>' +
     '<span class="legend-route"><i class="legend-route-line"></i> Your path</span>';
   stage.append(heading, legend);
 

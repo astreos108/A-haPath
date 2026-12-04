@@ -68,7 +68,7 @@ TypeScript, JavaScript, Three.js, SVG, KaTeX, Transformers.js, DistilBERT, Node.
 
 **Image gallery**
 
-Suggested captures are the biology map after visiting three concepts, a highlighted reader passage and the professor's review of that route.
+Use the [biology map](gallery/map.png), [concept reader](gallery/reader.png), [answered question](gallery/question.png), [same-browser professor review](gallery/professor-route.png) and [authored lesson](gallery/authored-textbook.png).
 
 **Demo video URL**
 
