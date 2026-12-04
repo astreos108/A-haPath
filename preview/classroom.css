@@ -401,3 +401,10 @@ main{
 .chapter-review{background:white;border-top:2px solid #202020;padding:18px 24px;margin:18px 0}.chapter-review h2{margin:5px 0}.chapter-review p{max-width:86ch}.chapter-review small{color:#595959}
 #map-form :is(input,select,textarea),#preview-content input{border-radius:10px;padding:10px}
 #preview-content form{display:flex;align-items:baseline;gap:8px;flex-wrap:wrap}#preview-content form p{flex-basis:100%}
+.chapter-review{display:grid;grid-template-columns:minmax(210px,1fr) minmax(0,2fr);gap:24px;align-items:start}
+#chapter-map{gap:15px;min-height:150px;padding:12px 0;overflow-x:auto}
+#chapter-map .tree-level{min-width:102px;flex:1}
+#chapter-map .tree-node{width:100%;min-width:90px;font-size:12px;padding:8px;border-radius:6px}
+#chapter-map .tree-node small{display:none}
+#review-questions ul{padding-left:18px}#review-questions blockquote{border-left:2px solid #bbb;margin:6px 0;padding-left:8px;color:#666}
+@media(max-width:760px){.chapter-review{grid-template-columns:minmax(0,1fr)}}

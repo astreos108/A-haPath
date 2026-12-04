@@ -203,3 +203,6 @@ body:not(.map-mode) #reset-map{display:none}
 .reader-top{display:flex;align-items:center;gap:10px}.reader-close{margin-left:auto}
 .learning-objective{display:flex;gap:8px;align-items:baseline;margin:8px 0 18px;font-size:14px}.learning-objective b{background:#ebe5fb;color:#553780;padding:2px 7px;border-radius:5px}.learning-objective span{color:#245c69}
 .fact-highlight{background:#dfefea;padding:1px 3px}.passage mark{background:#ffe7a9}
+.note-actions{display:flex;gap:8px;margin:8px 0}
+#professor-compose small{display:block;margin:4px 0 8px;color:#56535a}
+#note-floater{max-height:85dvh;overflow:auto}

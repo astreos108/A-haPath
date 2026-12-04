@@ -386,23 +386,27 @@ function renderClassroom() {
   const traversalIds = isLive ? realIds : (person.traversal[subject] ?? []);
 
   $('#review-chapter').textContent=book.title;
-  const latest=book.concepts.find(c=>c.id===traversalIds.at(-1));
-  const showContent=c=>{ $('#review-passage').textContent=c ? c.title+' — '+c.body.split(/\n/)[0] : ''; };
-  showContent(latest);
-  const questions=$('#review-questions');
-  questions.hidden=!isLive;
-  const log=questions.querySelector('ul');
+  $('#review-passage').textContent=subject==='biology'
+    ? 'Trace how oxygen moves from the air to working cells and explain why it leaves the blood in active tissue.'
+    : 'Connect changes in input and output to the derivative and interpret what its value means.';
+  const showContent=c=>{ $('#chapter-focus').textContent=c?.title||''; };
+  showContent(null);
+  renderTree($('#chapter-map'),book.concepts,()=> 'ready',showContent);
+  const log=$('#review-questions ul');
   log.replaceChildren();
-  if(isLive){
-    let entries=[];
-    try {entries=JSON.parse(localStorage.getItem('ahaPath:questions:'+book.id)||'[]')} catch {}
-    for(const entry of entries.slice().reverse()){
-      const item=document.createElement('li');
-      item.textContent=entry.question+' · '+(entry.needsReview?'Needs follow-up':entry.source);
-      log.append(item);
-    }
-    if(!entries.length)log.textContent='No questions recorded.';
+  const prefix='ahaPath:professor-question:'+book.id+':';
+  const entries=Object.keys(localStorage).filter(key=>key.startsWith(prefix))
+    .map(key=>{try{return JSON.parse(localStorage.getItem(key))}catch{return null}})
+    .filter(entry=>entry && typeof entry.question==='string').sort((a,b)=>b.time-a.time);
+  for(const entry of entries){
+    const item=document.createElement('li');
+    const context=document.createElement('small');
+    context.textContent='Student · '+(book.concepts.find(c=>c.id===entry.conceptId)?.title||book.title);
+    const passage=document.createElement('blockquote');passage.textContent=entry.quote;
+    const question=document.createElement('p');question.textContent=entry.question;
+    item.append(context,passage,question);log.append(item);
   }
+  if(!entries.length)log.textContent='No questions sent for this chapter.';
   // Step map: conceptId → 1-based position in traversal
   const stepMap = new Map(traversalIds.map((id, i) => [id, i + 1]));
 
@@ -641,3 +645,5 @@ try {
 } catch (error) {
   $('#tree-summary-text').textContent = error.message;
 }
+
+window.addEventListener('storage',event=>{if(event.key?.startsWith('ahaPath:professor-question:') && books.length)renderClassroom()});
