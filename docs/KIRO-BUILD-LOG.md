@@ -67,3 +67,5 @@ Codex changed the student graph's labeled cards into colored dots. Concept title
 Kiro implemented the floating prerequisite graph, gradient arrows and chronological route overlay, redesigned the professor editor and sample route review, and wrote a hosted question adapter and tests. Codex integrated the student and professor roles, mobile library, animated reader and editable map question field. Codex separated sample records from same-browser visits and added on-device passage extraction for the public demo. The optional hosted gateway is disabled by default. Credit consumption was not observed.
 
 TypeScript, 97 tests and the static build passed locally.
+
+Production verification on December 4 covered student and professor sign-in, rejection of an incorrect password, motion pause/resume, subject switching, and three real biology visits in the professor review. The public question field returned a hemoglobin passage with its source concept. A two-concept evaporation lesson created in the professor editor opened in student preview. Public UI captures are in docs/marketing/gallery.

@@ -191,3 +191,8 @@ body:not(.map-mode) #ask-bar,body:not(.map-mode) #motion-toggle{display:none}
 
 body:not(.map-mode) #reset-map{display:none}
 @media(prefers-reduced-motion:reduce){#motion-toggle{display:none}}
+@media(max-width:800px){
+  .graph-controls{top:8px;left:8px;right:8px;width:auto;max-width:none;justify-content:space-evenly;gap:0;padding:3px}
+  .graph-controls button,.graph-controls a{font-size:11px;line-height:1.2;padding:9px 4px;text-align:center}
+  .map-mode .library{top:62px}
+}
