@@ -41,6 +41,7 @@
     </div>
 
     <!-- classroom grid: roster + tree -->
+    <section class="chapter-review"><small>Current chapter</small><h2 id="review-chapter"></h2><p id="review-passage"></p><details id="review-questions"><summary>Student questions</summary><ul></ul></details></section>
     <div class="classroom-grid">
 
       <aside class="panel roster-panel" aria-label="Student roster">
@@ -63,7 +64,7 @@
             <dt class="legend__dot legend__dot--locked"></dt><dd>Locked</dd>
           </dl>
         </div>
-        <div class="traversal-steps" id="traversal-steps" aria-label="Traversal order"></div>
+        <details><summary>Visit history</summary><div class="traversal-steps" id="traversal-steps" aria-label="Traversal order"></div></details>
         <div id="skill-tree" class="skill-tree" aria-label="Prerequisite skill tree" role="list"></div>
         <div id="node-detail" class="node-detail" aria-live="polite">Select a concept to inspect the evidence.</div>
       </section>
@@ -93,7 +94,8 @@
         <label for="concept-title">Concept name *</label>
         <input id="concept-title" name="conceptTitle" required maxlength="90" placeholder="Oxygen partial pressure">
         <label for="concept-body">What should a student understand? *</label>
-        <textarea id="concept-body" name="body" required maxlength="2000" rows="4" placeholder="State the facts first, then show how they connect."></textarea>
+        <textarea id="concept-body" name="body" required maxlength="20000" rows="6" placeholder="State the facts first, then show how they connect."></textarea>
+        <label for="source-excerpt">Source passage for AI (optional)</label><textarea id="source-excerpt" rows="4" maxlength="16000" placeholder="Paste the relevant text from your source."></textarea>
         <label for="concept-prerequisite">Must understand first</label>
         <select id="concept-prerequisite" name="prerequisite">
           <option value="">None · starting concept</option>
@@ -101,7 +103,7 @@
         <label for="concept-question">Question leading here</label>
         <input id="concept-question" name="question" maxlength="200" placeholder="What causes oxygen to cross into blood?">
         <label for="concept-source">Source link (optional)</label>
-        <input id="concept-source" name="source" type="url" placeholder="https://…">
+        <input id="concept-source" name="source" type="url" placeholder="https://…"><button type="button" id="import-source">Read source link</button>
         <button class="btn-primary" type="submit">Add concept to map →</button>
         <p id="form-status" role="status" class="form-status"></p>
       </form>

@@ -69,3 +69,5 @@ Kiro implemented the floating prerequisite graph, gradient arrows and chronologi
 TypeScript, 97 tests and the static build passed locally.
 
 Production verification on December 4 covered student and professor sign-in, rejection of an incorrect password, motion pause/resume, subject switching, and three real biology visits in the professor review. The public question field returned a hemoglobin passage with its source concept. A two-concept evaporation lesson created in the professor editor opened in student preview. Public UI captures are in docs/marketing/gallery.
+
+Codex expanded the student graph into depth-separated branches with automatic camera movement, three-axis drift, perspective sizing and spaced arrows. The reader now distinguishes objectives, facts and notes. The studio groups visit history separately from prerequisite structure, shows the selected chapter and passage, and supports locally grounded questions over an educator's imported or pasted source text.

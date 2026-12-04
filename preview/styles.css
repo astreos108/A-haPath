@@ -196,3 +196,10 @@ body:not(.map-mode) #reset-map{display:none}
   .graph-controls button,.graph-controls a{font-size:11px;line-height:1.2;padding:9px 4px;text-align:center}
   .map-mode .library{top:62px}
 }
+.orb::before{scale:var(--depth-scale,1)}
+.tree-route{stroke:#68717a;stroke-opacity:.65;stroke-width:1.6}
+.depth-ramp{display:inline-block;width:54px;height:5px;border-radius:3px;background:linear-gradient(90deg,#f97316,#d44f70,#7c3aed)}
+.reader-close{border:0;background:#ecebea;border-radius:50%;width:36px;height:36px;cursor:pointer;font-size:22px}
+.reader-top{display:flex;align-items:center;gap:10px}.reader-close{margin-left:auto}
+.learning-objective{display:flex;gap:8px;align-items:baseline;margin:8px 0 18px;font-size:14px}.learning-objective b{background:#ebe5fb;color:#553780;padding:2px 7px;border-radius:5px}.learning-objective span{color:#245c69}
+.fact-highlight{background:#dfefea;padding:1px 3px}.passage mark{background:#ffe7a9}

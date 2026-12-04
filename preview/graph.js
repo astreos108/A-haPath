@@ -56,9 +56,9 @@ export function createGraph(canvas, labels, onChoose, onBackground) {
   const legend = document.createElement('div');
   legend.className = 'tree-legend';
   legend.innerHTML =
-    '<span><i class="map-key start"></i> Starting idea</span>' +
-    '<span><i class="map-key end"></i> Final concept</span>' +
-    '<span class="legend-route"><i class="legend-route-line"></i> Your path</span>';
+    '<span>Starting idea</span>' +
+    '<span><i class="depth-ramp"></i> Final concept</span>' +
+    '<span class="legend-route">→ Your path</span>';
   stage.append(heading, legend);
 
   const camera = new PerspectiveCamera(40, 1, 0.1, 12000);
@@ -94,16 +94,18 @@ export function createGraph(canvas, labels, onChoose, onBackground) {
     const fovHalf = Math.tan(Math.PI / 9);
     const span = Math.max(190, ...nodes.map(n => Math.abs(n.base.x)));
     const tall = Math.max(110, ...nodes.map(n => Math.abs(n.base.y)));
-    radius = 96 + Math.max((span + 42) / (fovHalf * camera.aspect), (tall + 24) / fovHalf);
+    radius = 230 + Math.max((span + 42) / (fovHalf * camera.aspect), (tall + 24) / fovHalf);
     render();
   }
 
   function updateCamera() {
     const dist = radius / zoom;
+    const azimuth = yaw + Math.sin(phase * .55) * .48;
+    const elevation = pitch + Math.sin(phase * .37) * .15;
     camera.position.set(
-      dist * Math.sin(yaw) * Math.cos(pitch),
-      dist * Math.sin(pitch),
-      dist * Math.cos(yaw) * Math.cos(pitch)
+      dist * Math.sin(azimuth) * Math.cos(elevation),
+      dist * Math.sin(elevation),
+      dist * Math.cos(azimuth) * Math.cos(elevation)
     );
     camera.lookAt(0, 0, 0);
     camera.updateMatrixWorld();
@@ -116,7 +118,17 @@ export function createGraph(canvas, labels, onChoose, onBackground) {
       const node = nodes[i];
       const p = node.pos.clone();
       // Gentle float (skipped for reduced-motion and during drag)
-      if (!motion.matches && !drag) p.y += Math.sin(phase + i * 0.82) * 4;
+      if (!motion.matches) {
+        const t = phase + i * 1.7;
+        p.x += Math.sin(t) * 15;
+        p.y += Math.cos(t * .84) * 22;
+        p.z += Math.sin(t * .71) * 24;
+      }
+      const depth = -p.clone().applyMatrix4(camera.matrixWorldInverse).z;
+      const scale = Math.max(.62, Math.min(1.65, radius / depth));
+      node.clearance = (node.isTerminal ? 14 : 11.5) * scale + 7;
+      node.el.style.setProperty('--depth-scale', scale);
+      node.el.style.zIndex = Math.round(10000 - depth);
       p.project(camera);
       node.x = area.x + (p.x + 1) * area.w / 2;
       node.y = area.y + (1 - p.y) * area.h / 2;
@@ -129,39 +141,29 @@ export function createGraph(canvas, labels, onChoose, onBackground) {
       const cx = (a.x + b.x) / 2 - (dy / len) * bend;
       const cy = (a.y + b.y) / 2 + (dx / len) * bend;
       const endLen = Math.hypot(b.x - cx, b.y - cy) || 1;
-      const tx = b.x - (b.x - cx) / endLen * 14;
-      const ty = b.y - (b.y - cy) / endLen * 14;
-      const d = `M${a.x} ${a.y} Q${cx} ${cy} ${tx} ${ty}`;
+      const tx = b.x - (b.x - cx) / endLen * b.clearance;
+      const ty = b.y - (b.y - cy) / endLen * b.clearance;
+      const startLen = Math.hypot(cx-a.x,cy-a.y) || 1;
+      const d = `M${a.x+(cx-a.x)*a.clearance/startLen} ${a.y+(cy-a.y)*a.clearance/startLen} Q${cx} ${cy} ${tx} ${ty}`;
       path.setAttribute('d', d); hit.setAttribute('d', d);
       gradient.setAttribute('x1', a.x); gradient.setAttribute('y1', a.y);
       gradient.setAttribute('x2', b.x); gradient.setAttribute('y2', b.y);
     }
     // Update route overlay — polyline + step dots (revisits shown as larger dots)
     const steps = route.map(s => byId.get(s.conceptId)).filter(Boolean);
-    if (steps.length >= 2) {
-      routeLine.setAttribute('d', steps.map((n, i) => (i ? 'L' : 'M') + n.x.toFixed(1) + ' ' + n.y.toFixed(1)).join(' '));
-    } else {
-      routeLine.setAttribute('d', '');
+    const segments = [];
+    for (let i = 1; i < steps.length; i++) {
+      const a = steps[i-1], b = steps[i];
+      const length = Math.hypot(b.x-a.x, b.y-a.y);
+      if (length <= a.clearance + b.clearance + 8) continue;
+      const dx = (b.x-a.x)/length, dy = (b.y-a.y)/length;
+      const x = b.x-dx*b.clearance, y = b.y-dy*b.clearance;
+      segments.push(`M${a.x+dx*a.clearance} ${a.y+dy*a.clearance} L${x} ${y} m${-dx*7-dy*3} ${-dy*7+dx*3} L${x} ${y} l${-dx*7+dy*3} ${-dy*7-dx*3}`);
     }
-    // Render step dots: show every step, mark revisits
-    const seen = new Set();
-    for (let i = 0; i < route.length; i++) {
-      const node = byId.get(route[i].conceptId);
-      if (!node) continue;
-      const isRevisit = seen.has(node.id);
-      seen.add(node.id);
-      const isLast = i === route.length - 1;
-      const dot = routeDots.children[i] || routeDots.appendChild(el('circle'));
-      const attrs = {
-        cx: node.x.toFixed(1), cy: node.y.toFixed(1),
-        r: isLast ? 5.5 : isRevisit ? 4.5 : 3,
-        class: 'tree-route-dot' + (isLast ? ' is-last' : '') + (isRevisit ? ' is-revisit' : '')
-      };
-      for (const [key, value] of Object.entries(attrs)) dot.setAttribute(key, value);
-    }
+    routeLine.setAttribute('d',segments.join(' '));
   }
 
-  let paused = motion.matches;
+  let paused = false;
   function tick(time) {
     frame = 0;
     if (!mode || document.hidden) return;
@@ -208,8 +210,8 @@ export function createGraph(canvas, labels, onChoose, onBackground) {
       // 3-D position: X = level, Y = row (spread), Z = sinusoidal stagger for depth
       const base = new Vector3(
         (level - max / 2) * 170,
-        -row * 142 + Math.sin(level * 1.15) * 53,
-        Math.cos(level * 1.2 + row) * 74
+        -row * 142 + Math.sin(level * 1.85 + row * .6) * 106,
+        Math.cos(level * 1.73 + row * 2.1) * 178
       );
       const el2 = document.createElement('button');
       el2.type = 'button';
@@ -290,13 +292,13 @@ export function createGraph(canvas, labels, onChoose, onBackground) {
     if (Math.hypot(e.clientX - drag.startX, e.clientY - drag.startY) > 4) suppress = true;
     if (drag.node) {
       // Drag node in 3-D (on the plane facing the camera)
-      if (!motion.matches) {
+      {
         const from = worldPoint(drag.x, drag.y), to = worldPoint(e.clientX, e.clientY);
         if (from && to) drag.node.pos.add(to.sub(from));
       }
     } else {
       // Orbit drag
-      if (!motion.matches) {
+      {
         yaw -= (e.clientX - drag.x) * 0.006;
         pitch = Math.max(-1.2, Math.min(1.2, pitch + (e.clientY - drag.y) * 0.005));
       }

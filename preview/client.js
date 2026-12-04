@@ -38,8 +38,10 @@ function render(){
  $('#subject-label').textContent=book.topics.find(t=>t.conceptIds.includes(concept.id))?.name||book.title;
  const parts=concept.body.split(/\n\s*\n/).filter(Boolean);let paragraphs=parts;
  if(parts.length===1){const sentences=concept.body.match(/[^.!?]+[.!?]+(?:\s|$)|[^.!?]+$/g)||[concept.body];paragraphs=[];for(let i=0;i<sentences.length;i+=2)paragraphs.push(sentences.slice(i,i+2).join(' '));}
+ const objectives=book.objectives.filter(o=>o.appliedFactIds.some(id=>concept.factIds.includes(id)));
+ const goals=objectives.length?objectives:[{skill:'Explain',content:concept.title}];
  const outgoing=book.connectors.filter(e=>e.sourceConceptId===concept.id);
- $('#concept-content').innerHTML=`<h1>${esc(concept.title)}</h1><div class="passage" id="passage">${paragraphs.map((p,i)=>`<p>${mathText(p.trim())}${resourcePills(i)}</p>`).join('')}</div><section class="next-questions"><h2>What are you wondering next?</h2>${outgoing.map(e=>`<button class="question" data-edge="${esc(e.id)}"><strong>${esc(e.question)}</strong><small>${esc(book.concepts.find(c=>c.id===e.destinationConceptId).title)}</small></button>`).join('')}</section><details class="tool"><summary>Facts and connections</summary>${book.facts.filter(f=>concept.factIds.includes(f.id)).map(f=>`<p>${esc(f.statement)}</p><small>${esc(f.provenance)}</small><p>${book.concepts.filter(c=>c.factIds.includes(f.id)&&c.id!==concept.id).map(c=>`<button data-concept="${esc(c.id)}">${esc(c.title)}</button>`).join('')}</p>`).join('')}</details>`;
+ $('#concept-content').innerHTML=`<h1>${esc(concept.title)}</h1>${goals.map(o=>`<div class="learning-objective"><b>${esc(o.skill)}</b><span>${esc(o.content)}</span></div>`).join('')}<div class="passage" id="passage">${paragraphs.map((p,i)=>`<p>${passageText(p.trim(),i)}${resourcePills(i)}</p>`).join('')}</div><section class="next-questions"><h2>What are you wondering next?</h2>${outgoing.map(e=>`<button class="question" data-edge="${esc(e.id)}"><strong>${esc(e.question)}</strong><small>${esc(book.concepts.find(c=>c.id===e.destinationConceptId).title)}</small></button>`).join('')}</section><details class="tool"><summary>Facts and connections</summary>${book.facts.filter(f=>concept.factIds.includes(f.id)).map(f=>`<p><span class="fact-highlight">${esc(f.statement)}</span></p><small>${esc(f.provenance)}</small><p>${book.concepts.filter(c=>c.factIds.includes(f.id)&&c.id!==concept.id).map(c=>`<button data-concept="${esc(c.id)}">${esc(c.title)}</button>`).join('')}</p>`).join('')}</details>`;
  $('#resources').innerHTML=book.resources.filter(r=>book.concepts.some(c=>(state.journeys[book.id]??[]).some(step=>step.conceptId===c.id)&&c.resourceIds.includes(r.id))).map(r=>`<div class="resource">${r.url&&/^https?:/.test(r.url)?`<a href="${esc(r.url)}" target="_blank" rel="noopener noreferrer">${esc(r.label)} ↗</a>`:esc(r.label)}<small>${esc(r.kind)}${r.url?'':' · awaiting educator resource'}</small></div>`).join('')||'<p>Educator-selected resources will appear here.</p>';
  $('#objectives').innerHTML=book.objectives.filter(o=>o.appliedFactIds.some(f=>concept.factIds.includes(f))).map(o=>`<div class="objective"><strong>${esc(o.skill)}</strong><p>${esc(o.content)}</p>${book.tools.filter(t=>o.requiredToolIds.includes(t.id)).map(t=>`<details class="tool"><summary>${esc(t.name)}</summary><p>${esc(t.description)}</p></details>`).join('')}</div>`).join('')||'<p>Practice and tools will build on this foundation.</p>';
  renderNotes();const route=state.journeys[book.id]??[];const covered=new Set(route.map(s=>s.conceptId)).size;$('#journey-count').textContent=`${covered} of ${book.concepts.length} concepts explored · ${Math.round(covered/book.concepts.length*100)}% coverage`;$('#go-back').disabled=prior.length===0;graph.select(concept.id,route);
@@ -100,7 +102,14 @@ else if(!response||response.status>=500||response.status===404||response.status=
   $('#chat-status').textContent='Loading the on-device reading model. The first download is about 65 MB.';
   const {answerFromBook}=await import('/local-qa.js');
   result=await answerFromBook(question,book,concept,signal);
-}else{const error=await response.json();throw new Error(error.error||'Could not get a response.');}const answer=document.createElement('div');answer.className='chat-message';answer.textContent=result.answer;messages.append(answer);chatHistory.push({role:'user',content:question},{role:'assistant',content:result.answer});if(result.connectorId){const edge=book.connectors.find(e=>e.id===result.connectorId&&e.sourceConceptId===concept.id);if(edge){const button=document.createElement('button');button.className='question';button.textContent=edge.question+' →';button.dataset.edge=edge.id;messages.append(button);}}$('#chat-status').textContent=result.source?'On-device answer · '+result.source:'AI answer · '+concept.title;}catch(error){if(error.name!=='AbortError'){$('#chat-status').textContent=error.message;input.value=question;}}finally{$('#send-chat').disabled=false;messages.scrollTop=messages.scrollHeight;}};
+}else{const error=await response.json();throw new Error(error.error||'Could not get a response.');}const answer=document.createElement('div');answer.className='chat-message';answer.textContent=result.answer;messages.append(answer);
+try {
+  const historyKey='ahaPath:questions:'+book.id;
+  const entries=JSON.parse(localStorage.getItem(historyKey)||'[]');
+  entries.push({question,conceptId:concept.id,needsReview:result.needsReview===true,source:result.source||concept.title});
+  localStorage.setItem(historyKey,JSON.stringify(entries.slice(-200)));
+} catch {}
+chatHistory.push({role:'user',content:question},{role:'assistant',content:result.answer});if(result.connectorId){const edge=book.connectors.find(e=>e.id===result.connectorId&&e.sourceConceptId===concept.id);if(edge){const button=document.createElement('button');button.className='question';button.textContent=edge.question+' →';button.dataset.edge=edge.id;messages.append(button);}}$('#chat-status').textContent=result.source?'On-device answer · '+result.source:'AI answer · '+concept.title;}catch(error){if(error.name!=='AbortError'){$('#chat-status').textContent=error.message;input.value=question;}}finally{$('#send-chat').disabled=false;messages.scrollTop=messages.scrollHeight;}};
 if(document.documentElement.classList.contains('awaiting-role')) await new Promise(resolve=>window.addEventListener('aha-signin',resolve,{once:true}));
 try{books=await api('/api/textbooks');state=await api('/api/state');const params=new URLSearchParams(location.search);await loadBook(books.find(b=>b.id===params.get('book'))?.id||books[0].id,params.get('concept'));if(!params.has('concept'))setMap(true);}catch(error){status(error.message);$('#concept-content').innerHTML='<h1>Your workspace could not load.</h1><p>Check the local server and reload this page.</p>';}
 
@@ -109,3 +118,20 @@ document.addEventListener('click',e=>{const b=e.target.closest('[data-resource]'
 function mathText(text){return text.split(/(\$\$[\s\S]+?\$\$|\$[^$]+\$)/g).map(part=>part.startsWith('$')?katex.renderToString(part.slice(part.startsWith('$$')?2:1,part.startsWith('$$')?-2:-1),{displayMode:part.startsWith('$$'),throwOnError:false,trust:false}):esc(part)).join('');}
 
 document.addEventListener('click',e=>{const b=e.target.closest('[data-edge-preview]');if(b){const edge=book.connectors.find(x=>x.id===b.dataset.edgePreview);navigate(edge.sourceConceptId);}});
+
+function dismissReader() {
+  setMap(true);
+  history.replaceState(null,'','/?book='+encodeURIComponent(book.id));
+  document.querySelector('.orb.current')?.focus({preventScroll:true});
+}
+$('#reader-close').onclick=dismissReader;
+document.addEventListener('click',event=>{
+  if(!mapMode && !event.target.closest('#reader,button,a,input,textarea,.graph-controls,.chat-overlay,.selection-tools,.note-floater,.role-entry') && $('#chat-overlay').hidden && $('#note-floater').hidden && !getSelection()?.toString()) dismissReader();
+});
+
+function passageText(text,index){
+  if(index!==0)return mathText(text);
+  const end=text.indexOf('. ');
+  if(end<0)return mathText(text);
+  return '<span class="fact-highlight">'+mathText(text.slice(0,end+1))+'</span>'+mathText(text.slice(end+1));
+}

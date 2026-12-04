@@ -398,3 +398,6 @@ main{
   .tree-node{min-width:120px}
 }
 @supports not (backdrop-filter:blur(1px)){.site-head{background:var(--white)}}
+.chapter-review{background:white;border-top:2px solid #202020;padding:18px 24px;margin:18px 0}.chapter-review h2{margin:5px 0}.chapter-review p{max-width:86ch}.chapter-review small{color:#595959}
+#map-form :is(input,select,textarea),#preview-content input{border-radius:10px;padding:10px}
+#preview-content form{display:flex;align-items:baseline;gap:8px;flex-wrap:wrap}#preview-content form p{flex-basis:100%}

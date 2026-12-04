@@ -337,7 +337,7 @@ function renderClassroom() {
   const book    = currentBook();
   const people  = SAMPLES.filter(p => p.subject.includes(subject));
   const realIds = realJourneyIds(book.id).filter(id=>book.concepts.some(c=>c.id===id));
-  if (realIds.length) people.unshift({name:'This browser',live:true,explored:{[subject]:[...new Set(realIds)]},demonstrated:{},traversal:{[subject]:realIds}});
+  if (realIds.length) people.unshift({name:'Student',live:true,explored:{[subject]:[...new Set(realIds)]},demonstrated:{},traversal:{[subject]:realIds}});
   const person  = people.find(p => p.name === selected) ?? people[0];
   selected = person.name;
 
@@ -385,6 +385,24 @@ function renderClassroom() {
   // Build traversal: live route wins over sample traversal
   const traversalIds = isLive ? realIds : (person.traversal[subject] ?? []);
 
+  $('#review-chapter').textContent=book.title;
+  const latest=book.concepts.find(c=>c.id===traversalIds.at(-1));
+  const showContent=c=>{ $('#review-passage').textContent=c ? c.title+' — '+c.body.split(/\n/)[0] : ''; };
+  showContent(latest);
+  const questions=$('#review-questions');
+  questions.hidden=!isLive;
+  const log=questions.querySelector('ul');
+  log.replaceChildren();
+  if(isLive){
+    let entries=[];
+    try {entries=JSON.parse(localStorage.getItem('ahaPath:questions:'+book.id)||'[]')} catch {}
+    for(const entry of entries.slice().reverse()){
+      const item=document.createElement('li');
+      item.textContent=entry.question+' · '+(entry.needsReview?'Needs follow-up':entry.source);
+      log.append(item);
+    }
+    if(!entries.length)log.textContent='No questions recorded.';
+  }
   // Step map: conceptId → 1-based position in traversal
   const stepMap = new Map(traversalIds.map((id, i) => [id, i + 1]));
 
@@ -401,6 +419,7 @@ function renderClassroom() {
     book.concepts,
     stateFn,
     concept => {
+      showContent(concept);
       const state     = stateFn(concept);
       const prereqs   = (concept.prerequisiteConceptIds ?? [])
         .map(id => book.concepts.find(c => c.id === id)?.title)
@@ -419,7 +438,7 @@ function renderClassroom() {
       ].filter(Boolean).join(' ');
       detail.append(strong, document.createTextNode(' ' + desc));
     },
-    traversalIds,
+    [],
     stepMap
   );
 }
@@ -480,6 +499,24 @@ function renderPreview() {
     body.textContent = c.body;
     article.append(heading, body);
 
+    const ask=document.createElement('form');
+    const input=document.createElement('input');
+    input.placeholder='Ask about this lesson or source…';
+    input.setAttribute('aria-label','Question about this lesson');
+    input.required=true;input.maxLength=2000;
+    const send=document.createElement('button');send.textContent='Ask';send.type='submit';
+    const answer=document.createElement('p');answer.setAttribute('role','status');
+    ask.append(input,send,answer);article.append(ask);
+    ask.onsubmit=async event=>{
+      event.preventDefault();send.disabled=true;answer.textContent='Reading the lesson…';
+      try{
+        const {answerFromBook}=await import('/local-qa.js');
+        const passages=[{...c,body:c.body}];
+        if(c.excerpt)passages.unshift({id:c.id+'-source',title:c.source||'Source passage',body:c.excerpt});
+        const result=await answerFromBook(input.value,{concepts:passages},passages[0],new AbortController().signal);
+        answer.textContent=result.answer+' · '+result.source;
+      }catch{answer.textContent='The reading model could not load. Try again.'}finally{send.disabled=false}
+    };
     if (c.question) {
       const q = document.createElement('p');
       q.textContent = 'Guiding question: ' + c.question;
@@ -525,6 +562,31 @@ $('#reset-draft').onclick = () => {
   $('#map-topic').focus();
 };
 
+$('#import-source').onclick=async event=>{
+  const button=event.currentTarget, status=$('#form-status');
+  const field=$('#source-excerpt');
+  const original=field.value;
+  let url;
+  try {url=new URL($('#concept-source').value);if(url.protocol!=='https:')throw new Error();}
+  catch {status.textContent='Enter an HTTPS source link.';return;}
+  button.disabled=true;
+  try {
+    const response=await fetch(url,{credentials:'omit',referrerPolicy:'no-referrer',signal:AbortSignal.timeout(12000)});
+    if(!response.ok)throw new Error();
+    const type=response.headers.get('content-type')||'';
+    if(!/text\/(html|plain)/i.test(type))throw new Error();
+    let passage=await response.text();
+    if(type.includes('html')){
+      const doc=new DOMParser().parseFromString(passage,'text/html');
+      doc.querySelectorAll('script,style,nav,header,footer,aside').forEach(node=>node.remove());
+      passage=(doc.querySelector('article,main')||doc.body).textContent;
+    }
+    if(field.value!==original || $('#concept-source').value.trim()!==url.href && new URL($('#concept-source').value).href!==url.href)return;
+    field.value=[original,passage.replace(/\s+/g,' ').trim()].filter(Boolean).join('\n\n').slice(0,16000);
+    status.textContent='Review the imported passage before adding the concept.';
+  }catch{status.textContent='Paste the relevant passage above. This link could not be read in your browser.'}
+  finally{button.disabled=false}
+};
 $('#map-form').onsubmit = event => {
   event.preventDefault();
   const topic       = $('#map-topic').value.trim();
@@ -554,7 +616,7 @@ $('#map-form').onsubmit = event => {
   draft.subject = $('#map-subject').value;
   draft.concepts.push({
     id: crypto.randomUUID(),
-    title, body, question, source,
+    title, body, question, source, excerpt: $('#source-excerpt').value.trim(),
     prerequisiteConceptIds: prerequisite ? [prerequisite] : []
   });
   saveDraft();
@@ -563,6 +625,7 @@ $('#map-form').onsubmit = event => {
   $('#concept-body').value     = '';
   $('#concept-question').value = '';
   $('#concept-source').value   = '';
+  $('#source-excerpt').value = '';
   renderDraft();
   $('#form-status').textContent = `Added ${title}. Add another concept or preview the student path.`;
   $('#concept-title').focus();
