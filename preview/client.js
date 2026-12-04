@@ -84,7 +84,8 @@ function render(){
  const objectives=book.objectives.filter(o=>o.appliedFactIds.some(id=>concept.factIds.includes(id)));
  const goals=objectives.length?objectives:[{skill:'Explain',content:concept.title}];
  const outgoing=book.connectors.filter(e=>e.sourceConceptId===concept.id);
- $('#concept-content').innerHTML=`<h1>${esc(concept.title)}</h1>${goals.map(o=>`<div class="learning-objective"><b>${esc(o.skill)}</b><span>${esc(o.content)}</span></div>`).join('')}<div class="passage" id="passage">${paragraphs.map((p,i)=>`<p>${passageText(p.trim())}${resourcePills(i)}</p>${inlineFacts(p)}`).join('')}</div><section class="next-questions"><h2>What are you wondering next?</h2>${outgoing.map(e=>`<button class="question" data-edge="${esc(e.id)}"><strong>${esc(e.question)}</strong><small>${esc(book.concepts.find(c=>c.id===e.destinationConceptId).title)}</small></button>`).join('')}</section>`;
+ $('#concept-content').innerHTML=`<h1>${esc(concept.title)}</h1>${goals.map(o=>`<div class="learning-objective"><b>${esc(o.skill)}</b><span>${esc(o.content)}</span></div>`).join('')}<div class="passage" id="passage">${paragraphs.map((p,i)=>`<p>${passageText(p.trim())}${resourcePills(i)}</p>${inlineFacts(p)}${inlineWidget(p)}`).join('')}</div><section class="next-questions"><h2>What are you wondering next?</h2>${outgoing.map(e=>`<button class="question" data-edge="${esc(e.id)}"><strong>${esc(e.question)}</strong><small>${esc(book.concepts.find(c=>c.id===e.destinationConceptId).title)}</small></button>`).join('')}</section>`;
+ mountWidgets();
  $('#resources').innerHTML=book.resources.filter(r=>book.concepts.some(c=>(state.journeys[book.id]??[]).some(step=>step.conceptId===c.id)&&c.resourceIds.includes(r.id))).map(r=>`<div class="resource">${r.url&&/^https?:/.test(r.url)?`<a href="${esc(r.url)}" target="_blank" rel="noopener noreferrer">${esc(r.label)} ↗</a>`:esc(r.label)}<small>${esc(r.kind)}${r.url?'':' · awaiting educator resource'}</small></div>`).join('')||'<p>Educator-selected resources will appear here.</p>';
  $('#objectives').innerHTML=book.objectives.filter(o=>o.appliedFactIds.some(f=>concept.factIds.includes(f))).map(o=>`<div class="objective"><strong>${esc(o.skill)}</strong><p>${esc(o.content)}</p>${book.tools.filter(t=>o.requiredToolIds.includes(t.id)).map(t=>`<details class="tool"><summary>${esc(t.name)}</summary><p>${esc(t.description)}</p></details>`).join('')}</div>`).join('')||'<p>Practice and tools will build on this foundation.</p>';
  renderNotes();const covered=seen.size||new Set((state.journeys[book.id]??[]).map(s=>s.conceptId)).size;$('#journey-count').textContent=`${covered} of ${book.concepts.length} concepts explored · ${Math.round(covered/book.concepts.length*100)}%`;$('#go-back').disabled=prior.length===0;graph.select(concept.id,state.journeys[book.id]??[]);
@@ -187,6 +188,319 @@ function inlineFacts(paragraph){
   const callout=factCallouts[concept.id];
   if(!callout)return '';
   return `<aside class="inline-fact-callout" aria-label="Key insight">${esc(callout)}</aside>`;
+}
+
+// Interactive widget triggers — keyed by concept ID and a substring of the
+// paragraph that should precede the widget.
+const widgetTriggers={
+  'mf-concept-shrinking-interval':'these values approach a single number.',
+  'bf-concept-diffusion-mechanism':'The difference between the two crossing rates is net movement.',
+  'mf-concept-derivative':'The derivative tells you how fast one quantity is changing at a particular moment.',
+  'bf-concept-hemoglobin-loading':'Binding one oxygen makes other sites more likely to bind it.',
+};
+
+function inlineWidget(paragraph){
+  const trigger=widgetTriggers[concept.id];
+  if(!trigger||!paragraph.includes(trigger))return '';
+  if(concept.id==='mf-concept-shrinking-interval')return secantWidget();
+  if(concept.id==='bf-concept-diffusion-mechanism')return diffusionWidget();
+  if(concept.id==='mf-concept-derivative')return speedometerWidget();
+  if(concept.id==='bf-concept-hemoglobin-loading')return odcWidget();
+  return '';
+}
+
+function secantWidget(){
+  return `<div class="widget" id="widget-secant" aria-label="Secant to tangent interactive">
+  <div class="widget-label">Drag the slider to shrink h and watch the secant line become the tangent</div>
+  <div class="widget-canvas-wrap"><canvas id="secant-canvas" width="460" height="240"></canvas></div>
+  <div class="widget-controls">
+    <label for="secant-h">h = <strong id="secant-h-val">1.000</strong></label>
+    <input type="range" id="secant-h" min="1" max="1000" value="1" step="1" aria-label="Interval width h">
+    <span class="widget-output">Slope of secant: <strong id="secant-slope">—</strong></span>
+  </div>
+  <p class="widget-hint">At h = 0.001 the secant has essentially become the tangent line at a = 1.</p>
+</div>`;
+}
+
+function diffusionWidget(){
+  return `<div class="widget" id="widget-diffusion" aria-label="Diffusion particle simulation">
+  <div class="widget-label">Random motion — watch net flow emerge without any pump</div>
+  <div class="widget-canvas-wrap"><canvas id="diffusion-canvas" width="460" height="200"></canvas></div>
+  <div class="widget-controls">
+    <button id="diffusion-reset" type="button">Reset</button>
+    <span class="widget-output">Left: <strong id="diff-left">—</strong> &nbsp; Right: <strong id="diff-right">—</strong></span>
+  </div>
+  <p class="widget-hint">Each molecule moves randomly. Because more start on the left, more cross rightward on any given tick — that imbalance is diffusion.</p>
+</div>`;
+}
+
+function speedometerWidget(){
+  return `<div class="widget" id="widget-speedometer" aria-label="Instantaneous speed interactive">
+  <div class="widget-label">Your position over time: <em>f(t) = t²</em> — where is the speedometer pointing?</div>
+  <div class="widget-canvas-wrap"><canvas id="speed-canvas" width="460" height="220"></canvas></div>
+  <div class="widget-controls">
+    <label for="speed-t">t = <strong id="speed-t-val">1.5</strong> s</label>
+    <input type="range" id="speed-t" min="10" max="30" value="15" step="1" aria-label="Time t">
+    <span class="widget-output">Instantaneous speed: <strong id="speed-val">—</strong> m/s</span>
+  </div>
+  <p class="widget-hint">The slope of the tangent at any point equals 2t — the derivative of t².</p>
+</div>`;
+}
+
+function odcWidget(){
+  return `<div class="widget" id="widget-odc" aria-label="Oxygen-haemoglobin dissociation curve">
+  <div class="widget-label">Oxygen–haemoglobin dissociation curve — cooperative binding creates the S-shape</div>
+  <div class="widget-canvas-wrap"><canvas id="odc-canvas" width="460" height="220"></canvas></div>
+  <div class="widget-controls">
+    <label for="odc-po2">pO₂ = <strong id="odc-po2-val">100</strong> mmHg</label>
+    <input type="range" id="odc-po2" min="0" max="150" value="100" step="1" aria-label="Oxygen partial pressure">
+    <span class="widget-output">Saturation: <strong id="odc-sat">—</strong>%</span>
+  </div>
+  <p class="widget-hint">Drag the slider from 40 mmHg (arriving venous blood) to 100 mmHg (alveoli) and see how saturation climbs steeply, then levels off.</p>
+</div>`;
+}
+
+function mountWidgets(){
+  mountSecant();
+  mountDiffusion();
+  mountSpeedometer();
+  mountODC();
+}
+
+function mountSecant(){
+  const canvas=document.getElementById('secant-canvas');
+  if(!canvas)return;
+  const ctx=canvas.getContext('2d');
+  const slider=document.getElementById('secant-h');
+  const hVal=document.getElementById('secant-h-val');
+  const slopeEl=document.getElementById('secant-slope');
+  const W=canvas.width,H=canvas.height;
+  const a=1; // fixed left point on f(x)=x²
+  function f(x){return x*x;}
+  function draw(){
+    const raw=slider.value;
+    const h=raw/1000; // 1→0.001
+    hVal.textContent=h.toFixed(3);
+    const slope=(f(a+h)-f(a))/h;
+    slopeEl.textContent=slope.toFixed(4);
+    ctx.clearRect(0,0,W,H);
+    // coordinate mapping: x ∈ [-0.5, 3.5], y ∈ [-0.5, 9]
+    const xMin=-0.5,xMax=3.5,yMin=-0.5,yMax=9;
+    function px(x){return (x-xMin)/(xMax-xMin)*W;}
+    function py(y){return H-(y-yMin)/(yMax-yMin)*H;}
+    // grid
+    ctx.strokeStyle='#e8e5e0';ctx.lineWidth=1;
+    for(let gx=0;gx<=3;gx++){ctx.beginPath();ctx.moveTo(px(gx),0);ctx.lineTo(px(gx),H);ctx.stroke();}
+    for(let gy=0;gy<=8;gy+=2){ctx.beginPath();ctx.moveTo(0,py(gy));ctx.lineTo(W,py(gy));ctx.stroke();}
+    // axes
+    ctx.strokeStyle='#aaa';ctx.lineWidth=1.5;
+    ctx.beginPath();ctx.moveTo(px(0),0);ctx.lineTo(px(0),H);ctx.stroke();
+    ctx.beginPath();ctx.moveTo(0,py(0));ctx.lineTo(W,py(0));ctx.stroke();
+    // curve f(x)=x²
+    ctx.strokeStyle='#6b7280';ctx.lineWidth=2;
+    ctx.beginPath();
+    for(let i=0;i<=200;i++){const x=xMin+i*(xMax-xMin)/200;const y=f(x);if(i===0)ctx.moveTo(px(x),py(y));else ctx.lineTo(px(x),py(y));}
+    ctx.stroke();
+    // tangent line at a (slope=2a=2)
+    const tanSlope=2*a;
+    ctx.strokeStyle='#c9b99a';ctx.lineWidth=1.5;ctx.setLineDash([6,4]);
+    ctx.beginPath();
+    ctx.moveTo(px(xMin),py(f(a)+tanSlope*(xMin-a)));
+    ctx.lineTo(px(xMax),py(f(a)+tanSlope*(xMax-a)));
+    ctx.stroke();ctx.setLineDash([]);
+    // secant line
+    const alpha=Math.min(1,Math.pow(h,0.15)); // fades as h→0
+    ctx.strokeStyle=`rgba(109,135,165,${0.3+0.7*alpha})`;ctx.lineWidth=2;
+    ctx.beginPath();
+    ctx.moveTo(px(xMin),py(f(a)+slope*(xMin-a)));
+    ctx.lineTo(px(xMax),py(f(a)+slope*(xMax-a)));
+    ctx.stroke();
+    // points
+    [[a,f(a)],[a+h,f(a+h)]].forEach(([x,y],i)=>{
+      ctx.beginPath();ctx.arc(px(x),py(y),i===0?5:4,0,Math.PI*2);
+      ctx.fillStyle=i===0?'#1e3954':'#486b92';ctx.fill();
+    });
+    // labels
+    ctx.fillStyle='#52606b';ctx.font='11px system-ui';
+    ctx.fillText('f(x) = x²',px(2.3),py(5.2));
+    ctx.fillStyle='#c9b99a';ctx.fillText('tangent',px(0.1),py(0.6));
+  }
+  draw();
+  slider.addEventListener('input',draw);
+}
+
+function mountDiffusion(){
+  const canvas=document.getElementById('diffusion-canvas');
+  if(!canvas)return;
+  const ctx=canvas.getContext('2d');
+  const leftEl=document.getElementById('diff-left');
+  const rightEl=document.getElementById('diff-right');
+  const W=canvas.width,H=canvas.height;
+  const R=5,MID=W/2;
+  let particles=[];
+  let raf;
+  function init(){
+    particles=[];
+    for(let i=0;i<40;i++)particles.push({x:20+Math.random()*(MID-40),y:20+Math.random()*(H-40),vx:(Math.random()-0.5)*1.6,vy:(Math.random()-0.5)*1.6,side:'L'});
+    for(let i=0;i<8;i++)particles.push({x:MID+20+Math.random()*(MID-40),y:20+Math.random()*(H-40),vx:(Math.random()-0.5)*1.6,vy:(Math.random()-0.5)*1.6,side:'R'});
+  }
+  function step(){
+    for(const p of particles){
+      p.x+=p.vx;p.y+=p.vy;
+      if(p.x<R){p.x=R;p.vx*=-1;}
+      if(p.x>W-R){p.x=W-R;p.vx*=-1;}
+      if(p.y<R){p.y=R;p.vy*=-1;}
+      if(p.y>H-R){p.y=H-R;p.vy*=-1;}
+      // membrane crossing: gap of 8px centred at MID
+      const gap=8;
+      if(p.vx>0&&p.x>MID-gap&&p.x<MID+gap){if(Math.random()<0.08){}else if(p.x>MID){p.side='R';}else{p.side='L';}}
+      if(p.x>MID&&p.side==='L'){p.side='R';}
+      if(p.x<MID&&p.side==='R'){p.side='L';}
+    }
+    draw();
+    raf=requestAnimationFrame(step);
+  }
+  function draw(){
+    ctx.clearRect(0,0,W,H);
+    // halves
+    ctx.fillStyle='#f0ede8';ctx.fillRect(0,0,MID,H);
+    ctx.fillStyle='#eaf1f8';ctx.fillRect(MID,0,MID,H);
+    // membrane
+    ctx.strokeStyle='#8898a8';ctx.lineWidth=2;ctx.setLineDash([6,4]);
+    ctx.beginPath();ctx.moveTo(MID,0);ctx.lineTo(MID,H);ctx.stroke();ctx.setLineDash([]);
+    // labels
+    ctx.fillStyle='#52606b';ctx.font='11px system-ui';
+    ctx.fillText('High concentration',10,16);
+    ctx.fillText('Low concentration',MID+8,16);
+    // particles
+    for(const p of particles){
+      ctx.beginPath();ctx.arc(p.x,p.y,R,0,Math.PI*2);
+      ctx.fillStyle=p.side==='L'?'#d44f70':'#486b92';ctx.fill();
+    }
+    const L=particles.filter(p=>p.side==='L').length;
+    const Rn=particles.length-L;
+    leftEl.textContent=L;rightEl.textContent=Rn;
+  }
+  init();step();
+  document.getElementById('diffusion-reset').addEventListener('click',()=>{cancelAnimationFrame(raf);init();step();});
+}
+
+function mountSpeedometer(){
+  const canvas=document.getElementById('speed-canvas');
+  if(!canvas)return;
+  const ctx=canvas.getContext('2d');
+  const slider=document.getElementById('speed-t');
+  const tValEl=document.getElementById('speed-t-val');
+  const speedEl=document.getElementById('speed-val');
+  const W=canvas.width,H=canvas.height;
+  function f(t){return t*t;}
+  function draw(){
+    const t=slider.value/10; // 1.0–3.0
+    tValEl.textContent=t.toFixed(1);
+    const deriv=2*t;
+    speedEl.textContent=deriv.toFixed(1);
+    ctx.clearRect(0,0,W,H);
+    const tMin=0,tMax=3.5,yMin=0,yMax=12;
+    function px(x){return (x-tMin)/(tMax-tMin)*W;}
+    function py(y){return H-(y-yMin)/(yMax-yMin)*H;}
+    // grid
+    ctx.strokeStyle='#e8e5e0';ctx.lineWidth=1;
+    for(let gt=0;gt<=3;gt++){ctx.beginPath();ctx.moveTo(px(gt),0);ctx.lineTo(px(gt),H);ctx.stroke();}
+    for(let gy=0;gy<=10;gy+=2){ctx.beginPath();ctx.moveTo(0,py(gy));ctx.lineTo(W,py(gy));ctx.stroke();}
+    // axes
+    ctx.strokeStyle='#aaa';ctx.lineWidth=1.5;
+    ctx.beginPath();ctx.moveTo(px(0),0);ctx.lineTo(px(0),H);ctx.stroke();
+    ctx.beginPath();ctx.moveTo(0,py(0));ctx.lineTo(W,py(0));ctx.stroke();
+    // axis labels
+    ctx.fillStyle='#888';ctx.font='10px system-ui';
+    ctx.fillText('t (s)',px(3.3),py(0.4));
+    ctx.fillText('position (m)',px(0.05),14);
+    // curve
+    ctx.strokeStyle='#6b7280';ctx.lineWidth=2;
+    ctx.beginPath();
+    for(let i=0;i<=200;i++){const x=tMin+i*(tMax-tMin)/200;if(i===0)ctx.moveTo(px(x),py(f(x)));else ctx.lineTo(px(x),py(f(x)));}
+    ctx.stroke();
+    // tangent at t
+    ctx.strokeStyle='#486b92';ctx.lineWidth=2;
+    const ext=1.2;
+    ctx.beginPath();
+    ctx.moveTo(px(t-ext),py(f(t)+deriv*(t-ext-t)));
+    ctx.lineTo(px(t+ext),py(f(t)+deriv*(t+ext-t)));
+    ctx.stroke();
+    // current point
+    ctx.beginPath();ctx.arc(px(t),py(f(t)),5,0,Math.PI*2);
+    ctx.fillStyle='#1e3954';ctx.fill();
+    // speedometer arc
+    const cx=W-52,cy=H-45,rad=32;
+    ctx.strokeStyle='#ddd';ctx.lineWidth=4;
+    ctx.beginPath();ctx.arc(cx,cy,rad,Math.PI,2*Math.PI);ctx.stroke();
+    const maxSpeed=7;
+    const angle=Math.PI+Math.min(deriv/maxSpeed,1)*Math.PI;
+    ctx.strokeStyle='#d44f70';ctx.lineWidth=3;
+    ctx.beginPath();ctx.moveTo(cx,cy);ctx.lineTo(cx+rad*0.85*Math.cos(angle),cy+rad*0.85*Math.sin(angle));ctx.stroke();
+    ctx.fillStyle='#52606b';ctx.font='10px system-ui';
+    ctx.fillText('speed',cx-13,cy+12);
+  }
+  draw();
+  slider.addEventListener('input',draw);
+}
+
+function mountODC(){
+  const canvas=document.getElementById('odc-canvas');
+  if(!canvas)return;
+  const ctx=canvas.getContext('2d');
+  const slider=document.getElementById('odc-po2');
+  const po2El=document.getElementById('odc-po2-val');
+  const satEl=document.getElementById('odc-sat');
+  const W=canvas.width,H=canvas.height;
+  // Hill equation approximation: S = pO2^n / (p50^n + pO2^n), n=2.7, p50=27
+  const n=2.7,p50=27;
+  function sat(p){return p<=0?0:Math.pow(p,n)/(Math.pow(p50,n)+Math.pow(p,n))*100;}
+  function draw(){
+    const po2=Number(slider.value);
+    po2El.textContent=po2;
+    const s=sat(po2).toFixed(1);
+    satEl.textContent=s;
+    ctx.clearRect(0,0,W,H);
+    const xMin=0,xMax=150,yMin=0,yMax=105;
+    function px(x){return (x-xMin)/(xMax-xMin)*W;}
+    function py(y){return H-(y-yMin)/(yMax-yMin)*H;}
+    // grid
+    ctx.strokeStyle='#e8e5e0';ctx.lineWidth=1;
+    for(let gx=0;gx<=150;gx+=30){ctx.beginPath();ctx.moveTo(px(gx),0);ctx.lineTo(px(gx),H);ctx.stroke();}
+    for(let gy=0;gy<=100;gy+=20){ctx.beginPath();ctx.moveTo(0,py(gy));ctx.lineTo(W,py(gy));ctx.stroke();}
+    // axes
+    ctx.strokeStyle='#aaa';ctx.lineWidth=1.5;
+    ctx.beginPath();ctx.moveTo(px(0),0);ctx.lineTo(px(0),H);ctx.stroke();
+    ctx.beginPath();ctx.moveTo(0,py(0));ctx.lineTo(W,py(0));ctx.stroke();
+    ctx.fillStyle='#888';ctx.font='10px system-ui';
+    ctx.fillText('pO₂ (mmHg)',px(118),py(2));
+    ctx.fillText('Saturation %',px(1),13);
+    // S-curve
+    ctx.strokeStyle='#d44f70';ctx.lineWidth=2.5;
+    ctx.beginPath();
+    for(let i=0;i<=300;i++){const p=i*xMax/300;const y=sat(p);if(i===0)ctx.moveTo(px(p),py(y));else ctx.lineTo(px(p),py(y));}
+    ctx.stroke();
+    // reference lines: venous (40) and alveolar (100)
+    [[40,'#486b92','venous ~40'],[100,'#c9b99a','alveoli ~100']].forEach(([ref,col,lbl])=>{
+      ctx.strokeStyle=col;ctx.lineWidth=1;ctx.setLineDash([4,3]);
+      ctx.beginPath();ctx.moveTo(px(ref),py(0));ctx.lineTo(px(ref),py(sat(ref)));ctx.stroke();
+      ctx.beginPath();ctx.moveTo(px(0),py(sat(ref)));ctx.lineTo(px(ref),py(sat(ref)));ctx.stroke();
+      ctx.setLineDash([]);
+      ctx.fillStyle=col;ctx.font='10px system-ui';ctx.fillText(lbl,px(Number(ref)+2),py(sat(Number(ref))-3));
+    });
+    // current point
+    const sx=sat(po2);
+    ctx.beginPath();ctx.arc(px(po2),py(sx),5,0,Math.PI*2);
+    ctx.fillStyle='#1e3954';ctx.fill();
+    // drop lines for current point
+    ctx.strokeStyle='#1e395488';ctx.lineWidth=1;ctx.setLineDash([3,3]);
+    ctx.beginPath();ctx.moveTo(px(po2),py(sx));ctx.lineTo(px(po2),py(0));ctx.stroke();
+    ctx.beginPath();ctx.moveTo(px(po2),py(sx));ctx.lineTo(px(0),py(sx));ctx.stroke();
+    ctx.setLineDash([]);
+  }
+  draw();
+  slider.addEventListener('input',draw);
 }
 
 function resetProfessorComposer(){
