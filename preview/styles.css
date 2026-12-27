@@ -250,3 +250,82 @@ body:has(#chat-overlay:not([hidden])) #ask-bar{display:flex;z-index:12}
 .widget-output strong{color:#1e3954}
 .widget-hint{margin:0;padding:8px 16px 12px;font-size:12px;color:#8898a8;border-top:1px solid #eee}
 @media(max-width:600px){.widget-canvas-wrap canvas{width:100%!important}}
+
+/* The graph remains visible between the floating reading panels. */
+#graph-stage #graph-canvas:not([hidden]){display:block;position:absolute;inset:0;width:100%;height:100%;pointer-events:none}
+.library #books{display:grid;grid-template-columns:1fr}
+.library #books button{text-align:left}
+.beat,.knowledge{margin:20px 0;padding:16px;border:1px solid #ddd9cf;border-radius:16px;background:#fbfaf6;font:15px/1.5 system-ui;color:#302f32}
+.beat svg{display:block;width:100%;max-height:275px}
+.beat figcaption{font:600 19px Georgia}
+.beat div{display:flex;align-items:center;gap:12px;margin:10px 0}
+.beat input{min-width:0;flex:1;accent-color:#066858}
+.beat small,.beat output{display:block}
+.beat small{color:#665f58;margin-top:6px}
+.beat button,.knowledge button,.knowledge a{display:inline-block;background:#e4efec;color:#07574e;border:0;padding:8px 10px;border-radius:7px;margin:3px;font:600 14px system-ui;cursor:pointer}
+.knowledge summary{cursor:pointer;padding:9px 0;font-weight:600}
+.knowledge details{border-bottom:1px solid #dedad4}
+.knowledge h3{font:600 19px Georgia;margin:12px 0}
+.knowledge p{margin:8px 0}
+.knowledge .try{background:#11594d;color:white;text-decoration:none}
+@media(min-width:1000px){
+.tree-active:not(.path-view) .tree-concept.orb .tree-node-caption{display:block;position:absolute;top:calc(100% + 4px);left:50%;transform:translateX(-50%);width:105px;background:#faf9f7e8;font:600 12px/1.25 system-ui;color:#38333b;border-radius:5px;padding:2px 4px;pointer-events:none}
+}
+body:not(.map-mode) #graph-stage{filter:blur(4px);opacity:.48}
+
+/* Align the reader, concept atlas and anatomy controls. */
+#graph-stage{background:#f4f8f8}
+.map-mode .tree-heading{display:flex;flex-direction:column;gap:4px}
+.tree-heading span{order:1;letter-spacing:0;text-transform:none;color:#526c75;font:500 14px system-ui}
+.tree-heading strong{font:600 clamp(25px,2.5vw,40px)/1.15 "Avenir Next",system-ui;letter-spacing:-.045em;color:#102b3a}
+.tree-heading small{order:2}
+.tree-active .tree-legend{border:0;box-shadow:none;background:none}
+.graph-controls,.map-mode .library,#ask-bar{border:1px solid #d5e1e3;box-shadow:0 6px 18px #102b3a09;background:#fff;color:#143544}
+.graph-controls :is(a,button){font:550 13px system-ui;color:#204552;min-height:36px;padding:10px 12px;border-radius:8px}
+.graph-controls{border-radius:13px}
+.graph-controls #map-toggle,#ask-bar>button{background:#103848;color:white}
+.graph-controls :is(a,button):hover,.library #books button:hover{background:#eaf4f2}
+.graph-controls #map-toggle:hover{background:#076358}
+.library .book-switch#books{margin:14px 0;border:0;gap:3px}
+.library #books button{border-radius:8px;padding:11px 12px;color:#28454e;font-size:14px}
+.library #books [aria-pressed=true]{background:#dbf2ed;color:#03594f}
+.library #books [aria-pressed=true]::after{color:#05796c}
+.heart-entry:not([hidden]){display:flex;align-items:center;gap:10px;background:#102b3a;color:white;border-radius:10px;padding:13px 10px;text-decoration:none;font:600 13px system-ui;margin:14px 0 22px}
+.heart-entry svg{color:#89e3d2;flex:none}
+.heart-entry:hover{background:#145164}
+.map-mode .library .panel-title{font:600 24px "Avenir Next",system-ui;color:#102b3a;letter-spacing:-.04em}
+.map-mode .library summary{font:550 14px system-ui;color:#28444d;padding:10px 0}
+.map-mode .library .library-bottom{font:13px/1.55 system-ui;color:#365561}
+.map-mode .library .library-bottom small{font-size:12px}
+.map-mode .library .path-empty{font-size:13px}
+body:not(.map-mode) .reader{background:#fff;color:#152e3c}
+#concept-content h1{font:600 clamp(32px,3vw,46px)/1.1 "Avenir Next",system-ui;letter-spacing:-.04em;text-wrap:balance}
+.reader .learning-objective{display:block;padding-left:14px;border-left:3px solid #139a88;line-height:1.55}
+.reader .learning-objective b{background:none;color:#04584f;padding:0;display:block}
+.reader .learning-objective span{color:#364e5a}
+.reader .knowledge{background:#f4f8f8;border:0;color:#183d49;padding:20px}
+.reader .knowledge h3,.reader .next-questions h2{font:600 20px "Avenir Next",system-ui;letter-spacing:-.02em}
+.reader .knowledge summary{line-height:1.55;padding:14px 0;font-weight:500}
+.reader .knowledge details[open] summary,.reader .knowledge summary:hover{color:#006c5f}
+.reader .question{border-radius:12px;background:white;color:#103848;padding:15px;border:1px solid #c9dadd}
+.reader .question:hover,.reader .question:focus-visible{background:#e9f6f4}
+:where(.graph-controls,.library,.reader,.tree-active) :is(button,a,summary):focus-visible{outline:3px solid #097668;outline-offset:3px}
+@media(min-width:801px){
+.map-mode .library{top:14px;left:14px;bottom:14px;border-radius:18px;width:236px;padding:20px}
+.map-mode .floating-brand{left:274px;transform:none;font:650 18px "Avenir Next",system-ui;color:#0a5652}
+.tree-active:not(.path-view) .tree-concept.orb .tree-node-caption{display:block;position:absolute;top:calc(100% + 2px);left:50%;transform:translateX(-50%);width:114px;padding:3px 4px;border-radius:6px;background:#f4f8f8ee;color:#153646;font:600 13px/1.27 system-ui;pointer-events:none}
+.map-mode .tree-heading{top:86px;left:274px;max-width:calc(100vw - 298px)}
+}
+@media(max-width:800px){
+.graph-controls :is(a,button){min-width:0;min-height:35px;font-size:11px;padding:6px 4px;text-align:center}
+.map-mode:not(.library-expanded) .library .heart-entry{display:none}
+.map-mode .library .panel-title{font-size:19px}
+.map-mode .tree-heading{top:123px}
+.tree-heading span{font-size:12px}
+.tree-heading strong{font-size:clamp(18px,5vw,25px)}
+.map-mode .floating-brand{display:none}
+}
+@media(max-width:800px){
+.tree-active:not(.path-view) .tree-concept.orb .tree-node-caption{display:block;position:absolute;left:50%;transform:translateX(-50%);top:calc(100% - 4px);width:78px;max-width:78px;font:600 10px/1.16 system-ui;pointer-events:none;background:#f4f8f8e6;color:#123744;padding:1px 2px;border-radius:4px}
+.map-mode .tree-heading{pointer-events:none}
+}

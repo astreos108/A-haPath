@@ -1,10 +1,11 @@
+import {cardiovascular} from '../src/fixtures/cardiovascular.ts';
 import { biologyFoundations, mathFoundations } from '../src/fixtures/foundations.ts';
 import { askConcept } from '../src/workflows/ask-concept.ts';
 import { GeminiGuidanceProvider } from '../src/adapters/gemini-guidance-provider.ts';
 import { reserveQuestion } from '../src/adapters/ask-quota.ts';
 
 /** All books the endpoint is allowed to answer questions about. */
-const BOOKS = [biologyFoundations, mathFoundations];
+const BOOKS = [biologyFoundations, mathFoundations,cardiovascular];
 
 /** Security header set for every response. */
 const SECURITY_HEADERS: Record<string, string> = {

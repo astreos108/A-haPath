@@ -1,3 +1,6 @@
+import {cardiovascular} from '../src/fixtures/cardiovascular.ts';
+import {extract} from './local-intake.ts';
+import {modules,moduleSource} from './atlas-assets.ts';
 import { createServer, type IncomingMessage } from 'node:http';
 import { readdir, readFile } from 'node:fs/promises';
 import { randomBytes,randomUUID } from 'node:crypto';
@@ -10,10 +13,10 @@ import {saveNote} from '../src/workflows/save-note.ts';
 import {askConcept} from '../src/workflows/ask-concept.ts';
 import { OpenAIGuidanceProvider } from '../src/adapters/openai-guidance-provider.ts';
 import type { GuidanceProvider } from '../src/contracts/guidance-provider.ts';
-const books=[biologyFoundations,mathFoundations];
-const assets=new Map(['local-qa.js','role.js','styles.css','client.js','graph.js','classroom.css','classroom.js','classroom.html'].map(file=>['/'+file,{url:new URL(file,import.meta.url),type:file.endsWith('.css')?'text/css':file.endsWith('.html')?'text/html':'text/javascript'}]));
+const books=[biologyFoundations,mathFoundations,cardiovascular];
+const assets=new Map(['lab.html','heart.js','heart-model.js','heart.bin','heart.css','atlas.css','atlas.js','local-qa.js','role.js','styles.css','client.js','graph.js','classroom.css','classroom.js','classroom.html'].map(file=>['/'+file,{url:new URL(file,import.meta.url),type:file.endsWith('.bin')?'application/octet-stream':file.endsWith('.css')?'text/css':file.endsWith('.html')?'text/html':'text/javascript'}]));
 for(const file of ['three.module.js','three.core.js'])assets.set('/vendor/'+file,{url:new URL('../node_modules/three/build/'+file,import.meta.url),type:'text/javascript'});
-for(const file of ['katex.mjs','katex.min.css'])assets.set('/vendor/katex/'+file,{url:new URL('../node_modules/katex/dist/'+file,import.meta.url),type:file.endsWith('.css')?'text/css':file.endsWith('.html')?'text/html':'text/javascript'});
+for(const file of ['katex.mjs','katex.min.css'])assets.set('/vendor/katex/'+file,{url:new URL('../node_modules/katex/dist/'+file,import.meta.url),type:file.endsWith('.bin')?'application/octet-stream':file.endsWith('.css')?'text/css':file.endsWith('.html')?'text/html':'text/javascript'});
 for(const file of await readdir(new URL('../node_modules/katex/dist/fonts/',import.meta.url)))assets.set('/vendor/katex/fonts/'+file,{url:new URL('../node_modules/katex/dist/fonts/'+file,import.meta.url),type:file.endsWith('.woff2')?'font/woff2':'font/woff'});
 const store=new LearnerStore(fileURLToPath(new URL('../.data/learners',import.meta.url)));
 const requests=new Map<string,{count:number;at:number}>();
@@ -27,10 +30,16 @@ export function makeServer(provider?:GuidanceProvider,learnerStore=store){return
   const url=new URL(req.url??'/',origin);
   if(req.method!=='GET'&&req.method!=='POST'){send(405,{error:'Method not allowed'});return;}
   if(req.method==='POST'&&req.headers.origin!==origin){send(403,{error:'Cross-origin writes are not allowed'});return;}
-  const asset=assets.get(url.pathname);if(asset&&req.method==='GET'){const content=await readFile(asset.url);res.writeHead(200,{...headers,'Content-Type':asset.type+'; charset=utf-8'});res.end(content);return;}
+  if(req.method==='POST' && url.pathname==='/local-coverage' && /^127\.0\.0\.1:\d+$/.test(req.headers.host??'') && req.headers['x-aha-local']==='1'){
+    await extract(req,res,url.searchParams.get('kind')??'');return
+  }
+  const mod=modules.find(n=>url.pathname==='/'+n+'.js')
+  if(mod){res.writeHead(200,{...headers,'Content-Type':'text/javascript'});res.end(await moduleSource(mod));return}
   let session=req.headers.cookie?.match(/(?:^|;\s*)aha_session=([a-f0-9]{48})(?:;|$)/)?.[1];
   if(!session){session=randomBytes(24).toString('hex');res.setHeader('Set-Cookie',`aha_session=${session}; HttpOnly; SameSite=Strict; Path=/; Max-Age=2592000`);}
-  if(url.pathname==='/'&&req.method==='GET'){res.writeHead(200,{...headers,'Content-Type':'text/html; charset=utf-8'});res.end(render());return;}
+  if(url.pathname==='/')url.pathname='/library.html'
+  const asset=assets.get(url.pathname);if(asset&&req.method==='GET'){const content=await readFile(asset.url);res.writeHead(200,{...headers,'Content-Type':asset.type+'; charset=utf-8'});res.end(url.pathname==='/lab.html'?content.toString().replace('<main>', '<main data-local>'):content);return;}
+  if(url.pathname==='/library.html'&&req.method==='GET'){res.writeHead(200,{...headers,'Content-Type':'text/html; charset=utf-8'});res.end(render());return;}
   if(url.pathname==='/textbooks.json'&&req.method==='GET'){send(200,books);return;}
   if(url.pathname==='/api/textbooks'&&req.method==='GET'){send(200,books);return;}
   if(url.pathname==='/api/state'&&req.method==='GET'){send(200,await learnerStore.read(session));return;}

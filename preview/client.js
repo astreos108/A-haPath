@@ -1,9 +1,11 @@
+import {mountHeart} from './heart.js';
+let stopHeart=()=>{};
 import katex from '/vendor/katex/katex.mjs';
 import {createGraph} from './graph.js';
 const $=s=>document.querySelector(s),esc=v=>String(v).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
 document.body.append($('#chat-overlay'));
 const status=message=>{$('#app-status').textContent=message;};
-let books=[],book,concept,state={notes:[],journeys:{}},quote='',savedRange=null,mapMode=false,prior=[],chatHistory=[],controller,navBusy=false;
+let books=[],book,concept,state={notes:[],journeys:{}},quote='',savedRange=null,mapMode=false,prior=[],chatHistory=[],controller,navBusy=false,widgetRaf=0;
 async function api(path,body){if(window.__AHA_STATIC__)return staticApi(path,body);const response=await fetch(path,{method:body?'POST':'GET',headers:body?{'Content-Type':'application/json'}:{},...(body?{body:JSON.stringify(body)}:{})});let result;try{result=await response.json();}catch{throw new Error('The server returned an unreadable response.');}if(!response.ok)throw new Error(result.error||'Request failed');return result;}
 const stateKey='ahaPath:localState:v1';
 function localState(){try{const saved=JSON.parse(localStorage.getItem(stateKey));if(saved&&Array.isArray(saved.notes)&&saved.journeys&&typeof saved.journeys==='object')return saved;}catch{}return {notes:[],journeys:{}};}
@@ -60,7 +62,7 @@ const factCallouts={
   'bf-concept-diffusion-mechanism':'Net movement is just the balance of random collisions — more happen from the crowded side, so the crowd spreads out.',
 };
 const graph=await createGraph($('#graph-canvas'),$('#node-labels'),id=>navigate(id),()=>setMap(true));
-function setMap(value){mapMode=value;document.body.classList.toggle('map-mode',value);$('#map-summary').hidden=!value;$('#map-toggle').textContent=value?'Read concept':'Explore map';graph.setMode(value);hideSelection();$('#graph-stage').inert=!value;$('#map-suggestions').hidden=true;if(value){composer.placeholder='Ask a question…';$('#note-floater').hidden=true;$('#chat-overlay').hidden=true;controller?.abort();}}
+function setMap(value){mapMode=value;document.body.classList.toggle('map-mode',value);$('#map-summary').hidden=!value;$('#map-toggle').textContent=value?'Read concept':'Explore map';graph.setMode(value);hideSelection();$('#graph-stage').inert=!value;$('#map-suggestions').hidden=true;if(value){stopHeart();cancelAnimationFrame(widgetRaf);widgetRaf=0;composer.placeholder='Ask a question…';$('#note-floater').hidden=true;$('#chat-overlay').hidden=true;controller?.abort();}}
 function hideSelection(){$('#selection-tools').hidden=true;}
 function loadBook(id,entryId){book=books.find(b=>b.id===id);graph.load(book);prior=[];const remembered=state.journeys[book.id]?.at(-1)?.conceptId;const target=book.concepts.some(c=>c.id===entryId)?entryId:remembered||book.concepts[0].id;if(entryId)return navigate(target,undefined,false);
 concept=book.concepts.find(c=>c.id===target);chatHistory=[];controller?.abort();render();setMap(true);history.replaceState(null,'','/?book='+encodeURIComponent(book.id));return Promise.resolve();}
@@ -68,7 +70,9 @@ async function navigate(id,viaConnectorId,remember=true){if(navBusy)return;const
  try{if(remember&&concept&&concept.id!==id)prior.push(concept.id);const steps=state.journeys[book.id]??[];if(steps.at(-1)?.conceptId!==id){state=await api('/api/journey',{bookId:book.id,conceptId:id,...(viaConnectorId && steps.at(-1)?.conceptId===concept?.id?{viaConnectorId}:{})});}concept=next;quote='';savedRange=null;chatHistory=[];controller?.abort();$('#chat-overlay').hidden=true;$('#note-floater').hidden=true;document.body.classList.remove('library-expanded');$('#library-toggle').setAttribute('aria-expanded','false');setMap(false);render();history.replaceState(null,'',`/?book=${encodeURIComponent(book.id)}&concept=${encodeURIComponent(id)}`);status('');}
  catch(error){status(error.message);}finally{navBusy=false;}}
 function render(){
- $('#books').innerHTML=books.map((b,i)=>`<button data-book="${esc(b.id)}" aria-pressed="${b.id===book.id}">${i===0?'Biology':'Mathematics'}</button>`).join('');
+ cancelAnimationFrame(widgetRaf);widgetRaf=0;
+ $('#books').innerHTML=books.map((b,i)=>`<button data-book="${esc(b.id)}" aria-pressed="${b.id===book.id}">${b.id==='cv-mechanics'?'Cardiovascular':i===0?'Biology':'Mathematics'}</button>`).join('');
+ $('.heart-entry').hidden=book.id!=='cv-mechanics';
  $('#concept-list').innerHTML=book.concepts.map(c=>`<button class="concept-button" data-concept="${esc(c.id)}" ${c.id===concept.id?'aria-current="page"':''}>${esc(c.title)}</button>`).join('');
  // Your path: concepts in first-visit order, deduplicated.
  const route=state.journeys[book.id]??[];
@@ -85,6 +89,27 @@ function render(){
  const goals=objectives.length?objectives:[{skill:'Explain',content:concept.title}];
  const outgoing=book.connectors.filter(e=>e.sourceConceptId===concept.id);
  $('#concept-content').innerHTML=`<h1>${esc(concept.title)}</h1>${goals.map(o=>`<div class="learning-objective"><b>${esc(o.skill)}</b><span>${esc(o.content)}</span></div>`).join('')}<div class="passage" id="passage">${paragraphs.map((p,i)=>`<p>${passageText(p.trim())}${resourcePills(i)}</p>${inlineFacts(p)}${inlineWidget(p)}`).join('')}</div><section class="next-questions"><h2>What are you wondering next?</h2>${outgoing.map(e=>`<button class="question" data-edge="${esc(e.id)}"><strong>${esc(e.question)}</strong><small>${esc(book.concepts.find(c=>c.id===e.destinationConceptId).title)}</small></button>`).join('')}</section>`;
+ stopHeart();
+ const questions=$('.next-questions');
+ if(!mapMode && book.id==='cv-mechanics' && !['return','pulse'].includes(concept.id)){
+   const host=document.createElement('div');
+   $('#passage').after(host);
+   stopHeart=mountHeart(host);
+ }
+ const knowledge=document.createElement('section');
+ knowledge.className='knowledge';
+ const related=cs=>cs.map(c=>`<button data-concept="${esc(c.id)}">${esc(c.title)} ↗</button>`).join('');
+ const pre=book.concepts.filter(c=>concept.prerequisiteConceptIds?.includes(c.id));
+ const source=f=>/^https?:/.test(f.provenance)?`<a href="${esc(f.provenance)}" target="_blank" rel="noreferrer">Source ↗</a>`:esc(f.provenance);
+ const facts=book.facts.filter(f=>concept.factIds.includes(f.id));
+ const connection=book.principles.filter(p=>p.conceptIds.includes(concept.id));
+ knowledge.innerHTML=`<h3>Facts behind this idea</h3>${facts.map(f=>{
+ const others=book.concepts.filter(c=>c!==concept&&c.factIds.includes(f.id));
+ return `<details><summary>${esc(f.statement)}</summary><b>${f.kind==='axiom'?'Axiom':'Atomic knowledge'}</b><p>Assumptions · ${esc(f.assumptions.join(' '))}</p>${source(f)}${others.length?'<p>Also used in</p>'+related(others):''}</details>`
+ }).join('')}${connection.map(p=>'<h3>Principle</h3><p>'+esc(p.statement)+'</p>').join('')}
+ ${pre.length?'<h3>Revisit a foundation</h3>'+related(pre):''}
+ ${book.id==='cv-mechanics'?'<h3>Apply it</h3><a class="try" href="/lab.html#'+(['return','pulse'].includes(concept.id)?'return':concept.id==='transfer'?'transfer':'lesson')+'">Open the '+(['return','pulse'].includes(concept.id)?'flow curves':'prediction lab')+' →</a>':''}`;
+ questions.before(knowledge);
  mountWidgets();
  $('#resources').innerHTML=book.resources.filter(r=>book.concepts.some(c=>(state.journeys[book.id]??[]).some(step=>step.conceptId===c.id)&&c.resourceIds.includes(r.id))).map(r=>`<div class="resource">${r.url&&/^https?:/.test(r.url)?`<a href="${esc(r.url)}" target="_blank" rel="noopener noreferrer">${esc(r.label)} ↗</a>`:esc(r.label)}<small>${esc(r.kind)}${r.url?'':' · awaiting educator resource'}</small></div>`).join('')||'<p>Educator-selected resources will appear here.</p>';
  $('#objectives').innerHTML=book.objectives.filter(o=>o.appliedFactIds.some(f=>concept.factIds.includes(f))).map(o=>`<div class="objective"><strong>${esc(o.skill)}</strong><p>${esc(o.content)}</p>${book.tools.filter(t=>o.requiredToolIds.includes(t.id)).map(t=>`<details class="tool"><summary>${esc(t.name)}</summary><p>${esc(t.description)}</p></details>`).join('')}</div>`).join('')||'<p>Practice and tools will build on this foundation.</p>';
@@ -106,7 +131,7 @@ function restoreHighlights(notes){
  }
 }
 document.addEventListener('click',e=>{const b=e.target.closest('[data-book]');if(b){document.body.classList.remove('library-expanded');$('#library-toggle').setAttribute('aria-expanded','false');loadBook(b.dataset.book).then(()=>setMap(true));return;}const edge=e.target.closest('[data-edge]');if(edge){const conn=book.connectors.find(c=>c.id===edge.dataset.edge);if(conn)navigate(conn.destinationConceptId,conn.id);return;}const c=e.target.closest('[data-concept]');if(c)navigate(c.dataset.concept);});
-$('#map-toggle').onclick=()=>mapMode?navigate(concept.id):setMap(true);$('#return-reading').onclick=()=>setMap(false);$('#reset-map').onclick=()=>graph.resetView();$('#motion-toggle').onclick=e=>{const button=e.currentTarget,paused=button.getAttribute('aria-pressed')==='false';graph.setPaused(paused);button.setAttribute('aria-pressed',String(paused));button.textContent=paused?'Resume motion':'Pause motion';};
+$('#map-toggle').onclick=()=>mapMode?navigate(concept.id):setMap(true);$('#return-reading').onclick=()=>navigate(concept.id);$('#reset-map').onclick=()=>graph.resetView();$('#motion-toggle').onclick=e=>{const button=e.currentTarget,paused=button.getAttribute('aria-pressed')==='false';graph.setPaused(paused);button.setAttribute('aria-pressed',String(paused));button.textContent=paused?'Resume motion':'Pause motion';};
 $('#go-back').onclick=()=>{const id=prior.pop();if(id)navigate(id,undefined,false);};
 function showSelection(){const s=getSelection(),passage=$('#passage');if(!s||s.isCollapsed||!passage?.contains(s.anchorNode)||!passage.contains(s.focusNode)){hideSelection();return;}quote=s.toString().trim();if(!quote){hideSelection();return;}savedRange=s.getRangeAt(0).cloneRange();const r=savedRange.getBoundingClientRect();const toolbar=$('#selection-tools');toolbar.hidden=false;const width=toolbar.getBoundingClientRect().width;toolbar.style.left=Math.max(8,Math.min(innerWidth-width-8,r.left+r.width/2-width/2))+'px';toolbar.style.top=Math.max(8,r.top-48)+'px';}
 document.addEventListener('pointerup',e=>{if(e.target.closest('.selection-tools,#note-floater,#chat-overlay'))return;setTimeout(showSelection,0);});document.addEventListener('keyup',e=>{if(e.key==='Shift'||e.key.startsWith('Arrow'))showSelection();if(e.key==='Escape'){hideSelection();$('#note-floater').hidden=true;closeChat();}});document.addEventListener('scroll',hideSelection,true);
@@ -157,9 +182,6 @@ try {
   localStorage.setItem(historyKey,JSON.stringify(entries.slice(-200)));
 } catch {}
 chatHistory.push({role:'user',content:question},{role:'assistant',content:result.answer});if(result.connectorId){const edge=book.connectors.find(e=>e.id===result.connectorId&&e.sourceConceptId===concept.id);if(edge){const button=document.createElement('button');button.className='question';button.textContent=edge.question+' →';button.dataset.edge=edge.id;messages.append(button);}}$('#chat-status').textContent=result.source?'On-device DistilBERT · '+result.source:(result.provider||'AI')+' · '+concept.title;}catch(error){if(error.name!=='AbortError'){$('#chat-status').textContent=error.message;input.value=question;}}finally{if(controller.signal===signal){indicator.dataset.busy='false';$('#send-chat').disabled=false;}messages.scrollTop=messages.scrollHeight;}};
-if(document.documentElement.classList.contains('awaiting-role')) await new Promise(resolve=>window.addEventListener('aha-signin',resolve,{once:true}));
-try{books=await api('/api/textbooks');state=await api('/api/state');const params=new URLSearchParams(location.search);await loadBook(books.find(b=>b.id===params.get('book'))?.id||books[0].id,params.get('concept'));if(!params.has('concept'))setMap(true);}catch(error){status(error.message);$('#concept-content').innerHTML='<h1>Your workspace could not load.</h1><p>Check the local server and reload this page.</p>';}
-
 function resourcePills(index){return book.resources.filter(r=>concept.resourceIds.includes(r.id)).filter((r,i)=>i%Math.max(1,concept.body.split(/\n\s*\n/).length)===index).map(r=>` <span class="inline-resource"><button data-resource="${esc(r.id)}" aria-expanded="false">↗ ${esc(r.label)}</button><span class="resource-expansion" hidden>${esc(r.kind)} · ${r.url?`<a href="${esc(r.url)}" target="_blank" rel="noopener noreferrer">Open resource ↗</a>`:'Awaiting educator-selected resource'}</span></span>`).join('');}
 document.addEventListener('click',e=>{const b=e.target.closest('[data-resource]');if(b){const expanded=b.getAttribute('aria-expanded')==='true';b.setAttribute('aria-expanded',String(!expanded));b.nextElementSibling.hidden=expanded;}});
 function mathText(text){return text.split(/(\$\$[\s\S]+?\$\$|\$[^$]+\$)/g).map(part=>part.startsWith('$')?katex.renderToString(part.slice(part.startsWith('$$')?2:1,part.startsWith('$$')?-2:-1),{displayMode:part.startsWith('$$'),throwOnError:false,trust:false}):esc(part)).join('');}
@@ -173,7 +195,7 @@ function dismissReader() {
 }
 $('#reader-close').onclick=dismissReader;
 document.addEventListener('click',event=>{
-  if(!mapMode && !event.target.closest('#reader,button,a,input,textarea,.graph-controls,.chat-overlay,.selection-tools,.note-floater,.role-entry') && $('#chat-overlay').hidden && $('#note-floater').hidden && !getSelection()?.toString()) dismissReader();
+  if(!mapMode && !event.target.closest('#reader,button,a,input,textarea,.graph-controls,.chat-overlay,.selection-tools,.note-floater,.role-entry,.heart-dialog') && $('#chat-overlay').hidden && $('#note-floater').hidden && !getSelection()?.toString()) dismissReader();
 });
 
 function passageText(text){
@@ -338,13 +360,13 @@ function mountDiffusion(){
   const W=canvas.width,H=canvas.height;
   const R=5,MID=W/2;
   let particles=[];
-  let raf;
   function init(){
     particles=[];
     for(let i=0;i<40;i++)particles.push({x:20+Math.random()*(MID-40),y:20+Math.random()*(H-40),vx:(Math.random()-0.5)*1.6,vy:(Math.random()-0.5)*1.6,side:'L'});
     for(let i=0;i<8;i++)particles.push({x:MID+20+Math.random()*(MID-40),y:20+Math.random()*(H-40),vx:(Math.random()-0.5)*1.6,vy:(Math.random()-0.5)*1.6,side:'R'});
   }
   function step(){
+    if(!canvas.isConnected){return;}  // stop if navigated away
     for(const p of particles){
       p.x+=p.vx;p.y+=p.vy;
       if(p.x<R){p.x=R;p.vx*=-1;}
@@ -358,7 +380,7 @@ function mountDiffusion(){
       if(p.x<MID&&p.side==='R'){p.side='L';}
     }
     draw();
-    raf=requestAnimationFrame(step);
+    widgetRaf=requestAnimationFrame(step);
   }
   function draw(){
     ctx.clearRect(0,0,W,H);
@@ -382,7 +404,7 @@ function mountDiffusion(){
     leftEl.textContent=L;rightEl.textContent=Rn;
   }
   init();step();
-  document.getElementById('diffusion-reset').addEventListener('click',()=>{cancelAnimationFrame(raf);init();step();});
+  document.getElementById('diffusion-reset').addEventListener('click',()=>{cancelAnimationFrame(widgetRaf);init();step();});
 }
 
 function mountSpeedometer(){
@@ -534,3 +556,6 @@ function learnerId(){
   if(!id){id=crypto.randomUUID();localStorage.setItem('ahaPath:learnerId',id);}
   return id;
 }
+
+if(document.documentElement.classList.contains('awaiting-role')) await new Promise(resolve=>window.addEventListener('aha-signin',resolve,{once:true}));
+try{books=await api('/api/textbooks');state=await api('/api/state');const params=new URLSearchParams(location.search);await loadBook(books.find(b=>b.id===params.get('book'))?.id||'cv-mechanics',params.get('concept'));if(!params.has('concept'))setMap(true);}catch(error){status(error.message);$('#concept-content').innerHTML='<h1>Your workspace could not load.</h1><p>Check the local server and reload this page.</p>';}

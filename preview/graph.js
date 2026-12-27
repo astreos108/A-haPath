@@ -34,7 +34,29 @@ function buildLevels(concepts) {
 
 export function createGraph(canvas, labels, onChoose, onBackground) {
   const stage = canvas.parentElement;
-  canvas.hidden = true;
+  // A Lorenz trajectory supplies the faint background, never semantic edges.
+  const ctx=canvas.getContext('2d');
+  canvas.hidden=!ctx;
+  let x=1,y=1,z=1;
+  const dust=Array.from({length:4600},()=>{
+    const dt=.006;
+    [x,y,z]=[x+dt*10*(y-x), y+dt*(x*(28-z)-y), z+dt*(x*y-8*z/3)];
+    return [x,y,z];
+  }).slice(600);
+  function backdrop(){
+    if(!ctx)return;
+    const w=canvas.width,h=canvas.height;
+    ctx.clearRect(0,0,w,h);
+    const a=.45*Math.sin(phase*.32),scale=Math.min(w/48,h/53);
+    ctx.fillStyle='rgba(105,76,130,.19)';
+    for(let i=0;i<dust.length;i+=2){
+      const [u,v,r]=dust[(i+Math.floor(phase*40))%dust.length];
+      const px=w*.55+scale*(u*Math.cos(a)+v*Math.sin(a));
+      const py=h*.53-scale*(r-25);
+      const size=.85+.45*Math.cos(phase*2+i*.01);
+      ctx.fillRect(px,py,size,size);
+    }
+  }
 
   // SVG layer: gradient prerequisite edges + black route overlay
   const svg = el('svg', { class: 'tree-links', 'aria-hidden': 'true' });
@@ -51,7 +73,7 @@ export function createGraph(canvas, labels, onChoose, onBackground) {
   // Heading and legend
   const heading = document.createElement('div');
   heading.className = 'tree-heading';
-  heading.innerHTML = '<span></span><strong></strong><small>Drag to orbit · scroll to zoom · select a node to read</small>';
+  heading.innerHTML = '<span></span><strong></strong><small>Select a concept to read. Drag the space between nodes to rotate the map.</small>';
 
   const legend = document.createElement('div');
   legend.className = 'tree-legend';
@@ -98,10 +120,11 @@ export function createGraph(canvas, labels, onChoose, onBackground) {
 
   // Map area: exclude sidebar and bottom bar; handle mobile collapse (<= 150px wide map)
   function fit() {
+    canvas.width=innerWidth;canvas.height=innerHeight;
     const mobile = innerWidth <= 800;
     const left = mobile ? 20 : 274;
-    const bottom = mobile ? 130 : 142;
-    const topMin = mobile ? 210 : 178;
+    const bottom = mobile ? 211 : 222;
+    const topMin = mobile ? 195 : 178;
     const top = Math.max(topMin, mode ? (heading.getBoundingClientRect().bottom + 14) : 0);
     area = {
       x: left, y: top,
@@ -131,7 +154,7 @@ export function createGraph(canvas, labels, onChoose, onBackground) {
   }
 
   function render() {
-    updateCamera();
+    backdrop();updateCamera();
     // Position DOM nodes
     for (let i = 0; i < nodes.length; i++) {
       const node = nodes[i];
@@ -149,10 +172,34 @@ export function createGraph(canvas, labels, onChoose, onBackground) {
       node.el.style.setProperty('--depth-scale', scale);
       node.el.style.zIndex = Math.round(10000 - depth);
       p.project(camera);
-      node.x = area.x + (p.x + 1) * area.w / 2;
+      const spread=mode&&innerWidth>800 ? Math.min(2, Math.max(1, area.w/(1.32*area.h))) : 1;
+      node.x = area.x + (p.x*spread + 1) * area.w / 2;
       node.y = area.y + (1 - p.y) * area.h / 2;
       node.el.style.left = node.x + 'px';
       node.el.style.top  = node.y + 'px';
+    }
+    // Keep neighboring projected targets selectable as depth changes.
+    if(mode){
+      const mobile=innerWidth<=800;
+      const gap=mobile?Math.min(90,Math.max(57,area.w/4.8)):Math.min(125,Math.max(86,area.w/9));
+      for(let pass=0;pass<5;pass++){
+        if(!drag && zoom===1)for(const n of nodes){
+          const pad=mobile?24:45;
+          n.x=Math.max(area.x+pad,Math.min(area.x+area.w-pad,n.x));
+          n.y=Math.max(area.y,Math.min(area.y+area.h,n.y));
+        }
+        for(let i=0;i<nodes.length;i++)for(let j=0;j<i;j++){
+          const a=nodes[i],b=nodes[j],dx=b.x-a.x,dy=b.y-a.y;
+          const dist=Math.hypot(dx,dy);
+          if(dist>=gap||!dist)continue;
+          const offset=(gap-dist)/(2*dist);
+          if(drag?.node!==a){a.x-=dx*offset;a.y-=dy*offset}
+          if(drag?.node!==b){b.x+=dx*offset;b.y+=dy*offset}
+        }
+      }
+      for(const n of nodes){
+        n.el.style.left=n.x+'px';n.el.style.top=n.y+'px';
+      }
     }
     // Update prerequisite edges
     for (const { from: a, to: b, path, hit, gradient, bend } of links) {
@@ -182,7 +229,7 @@ export function createGraph(canvas, labels, onChoose, onBackground) {
   let paused = false;
   function tick(time) {
     frame = 0;
-    if (!mode || document.hidden) return;
+    if (document.hidden) return;
     if (lastTime && !drag) phase += Math.min(50, time - lastTime) * 0.00065;
     lastTime = time;
     render();
@@ -191,7 +238,7 @@ export function createGraph(canvas, labels, onChoose, onBackground) {
 
   function refresh() {
     cancelAnimationFrame(frame); lastTime = 0; render();
-    if (mode && !paused && !motion.matches && !document.hidden) frame = requestAnimationFrame(tick);
+    if (!paused && !motion.matches && !document.hidden) frame = requestAnimationFrame(tick);
   }
 
   function load(book) {
@@ -254,7 +301,7 @@ export function createGraph(canvas, labels, onChoose, onBackground) {
       const info = e => { const box = el2.getBoundingClientRect(); showTip(c.title, c.body.split(/(?<=[.!?]) /)[0], e.clientX || box.right, e.clientY || box.bottom); };
       el2.onpointerenter = e => { if (!drag) info(e); };
       el2.onpointerleave = hideTip;
-      el2.onfocus = info;
+      el2.onfocus = e=>{if(innerWidth>800)info(e)};
       el2.onblur = hideTip;
       el2.onclick = e => { e.stopPropagation(); if (!suppress || !e.detail) onChoose(c.id); suppress = false; };
       el2.onpointerdown = e => startDrag(e, node);
@@ -284,7 +331,7 @@ export function createGraph(canvas, labels, onChoose, onBackground) {
       }
     }
 
-    heading.firstElementChild.textContent = (book.id.startsWith('bio') ? 'Biology' : 'Mathematics') + ' / Concept Map';
+    heading.firstElementChild.textContent = book.concepts.length+' concepts · '+book.facts.length+' facts · '+book.connectors.length+' questions';
     heading.querySelector('strong').textContent = book.title;
     fit(); refresh();
   }

@@ -1,0 +1,291 @@
+* {
+  box-sizing: border-box;
+}
+body {
+  margin: 0;
+  background: #f8f7f2;
+  color: #202f30;
+  font:
+    16px/1.48 system-ui,
+    sans-serif;
+  --green: #00685e;
+  --red: #ba4323;
+  --line: #d9ded7;
+}
+header,
+nav,
+.row,
+strong {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  flex-wrap: wrap;
+}
+header,
+.spread {
+  justify-content: space-between;
+}
+header {
+  padding: 16px 4%;
+  border-bottom: 1px solid var(--line);
+  background: #fffefa;
+}
+strong {
+  font: bold 25px Georgia;
+}
+main,
+footer {
+  max-width: 1500px;
+  margin: auto;
+  padding: 28px 4%;
+}
+footer {
+  font-size: 14px;
+  color: #506461;
+}
+a,
+button,
+summary {
+  cursor: pointer;
+  font: 600 14px/1.35 system-ui;
+  color: var(--green);
+  text-decoration: none;
+}
+a:hover,
+summary:hover {
+  text-decoration: underline;
+}
+a,
+button {
+  display: inline-block;
+  padding: 11px 12px;
+  border-radius: 7px;
+}
+button,
+.panel,
+input,
+textarea,
+select {
+  border: 1px solid var(--line);
+  background: #fffefa;
+  border-radius: 8px;
+}
+button:hover,
+[aria-pressed="true"],
+.active {
+  background: #dceee7;
+  border-color: #84b2a5;
+}
+.primary,
+.primary:hover {
+  background: var(--green);
+  color: white;
+  border-color: transparent;
+}
+.primary:hover {
+  background: #034c47;
+}
+h1,
+h2,
+h3 {
+  font: normal clamp(32px, 3vw, 50px)/1.1 Georgia;
+  margin: 8px 0 22px;
+  letter-spacing: -0.03em;
+}
+h2 {
+  font-size: clamp(25px, 2vw, 34px);
+  margin: 12px 0 18px;
+}
+h3 {
+  font-size: 23px;
+  margin: 12px 0;
+}
+small,
+.tag {
+  color: var(--green);
+  font: bold 12px/1.5 system-ui;
+  letter-spacing: 0.1em;
+  text-transform: uppercase;
+}
+.grid {
+  display: grid;
+  grid-template-columns: 180px minmax(0, 1fr) minmax(300px, 28%);
+  gap: 20px;
+  align-items: start;
+}
+.panel {
+  padding: clamp(14px, 1.6vw, 28px);
+  border-radius: 15px;
+  min-width: 0;
+}
+.rail a {
+  display: block;
+  margin: 5px 0;
+  padding: 12px 8px;
+}
+.rail {
+  padding-top: 12px;
+}
+.rail small {
+  padding-left: 8px;
+}
+hr {
+  border: 0;
+  border-bottom: 1px solid var(--line);
+  margin: 20px 0;
+}
+.row {
+  gap: 7px;
+}
+.chart {
+  width: 100%;
+  display: block;
+  margin: 8px auto;
+  max-height: 46vh;
+}
+.legend {
+  font-size: 14px;
+  font-weight: 600;
+  color: var(--green);
+}
+.changed {
+  color: var(--red);
+}
+input,
+textarea,
+select {
+  padding: 10px;
+  font: inherit;
+  color: inherit;
+  max-width: 100%;
+  accent-color: var(--green);
+}
+textarea,
+input:not([type="checkbox"]) {
+  display: block;
+  width: 100%;
+  margin: 6px 0 12px;
+}
+textarea {
+  resize: vertical;
+  min-height: 78px;
+}
+label,
+summary {
+  display: block;
+  margin: 12px 0;
+  font-weight: 550;
+  font-size: 14px;
+}
+summary {
+  display: list-item;
+}
+p {
+  margin: 10px 0 16px;
+}
+form button {
+  flex: 1;
+}
+.muted,
+td,
+th {
+  font-size: 14px;
+  color: #475d59;
+}
+td,
+th {
+  text-align: left;
+  padding: 6px;
+  border-bottom: 1px solid var(--line);
+}
+table {
+  width: 100%;
+  border-collapse: collapse;
+}
+.callout {
+  background: #e9f2ec;
+  border-left: 3px solid var(--green);
+  padding: 12px;
+  margin: 12px 0;
+}
+.studio {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 20px;
+}
+.panel,
+main {
+  overflow-wrap: anywhere;
+}
+img {
+  width: 100%;
+}
+#drop {
+  border: 1px dashed var(--green);
+  padding: 12px;
+}
+:focus-visible {
+  outline: 3px solid #c95628;
+  outline-offset: 2px;
+}
+@media (max-width: 1100px) {
+  .grid {
+    grid-template-columns: minmax(0, 1fr) 320px;
+  }
+  .rail {
+    grid-column: 1/-1;
+    padding: 0;
+  }
+  .rail a {
+    display: inline-block;
+  }
+  .rail hr,
+  .rail small {
+    display: none;
+  }
+}
+@media (max-width: 800px) {
+  .grid,
+  .studio {
+    grid-template-columns: 100%;
+  }
+  header,
+  nav {
+    gap: 3px;
+  }
+  nav a,
+  .rail a,
+  .row button {
+    padding: 9px 7px;
+    font-size: 13px;
+  }
+  .grid {
+    gap: 12px;
+  }
+  main {
+    padding-top: 16px;
+  }
+  h1 {
+    margin-bottom: 6px;
+  }
+  .chart {
+    max-height: none;
+  }
+  .panel {
+    padding: 12px;
+  }
+  .rail a {
+    margin: 0;
+  }
+  .legend {
+    font-size: 12px;
+  }
+  .chart text {
+    font-size: 19px;
+  }
+  td,
+  th {
+    padding: 3px;
+    font-size: 12px;
+  }
+}
