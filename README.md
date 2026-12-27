@@ -13,7 +13,7 @@ npm run preview
 
 Open http://localhost:4173, including in T3’s side browser.
 
-Student sign-in is **student / explore**. Open Biology or Mathematics, hover or focus a dot to inspect a concept, and select it to read. Orange dots mark starting ideas and purple dots mark terminal concepts. Gradient arrows show prerequisites. The black line follows the learner’s actual visits. Drag empty space to rotate, drag a dot to move it, or pause the motion.
+Student sign-in is **student / explore**. Open Biology or Mathematics, hover or focus a dot to inspect a concept, and select it to read. The toolbar opens the library, the map, Ask and search (Cmd/Ctrl+K). Hollow dots are unopened, filled dots are explored, and a ring marks where you are. Arrows show prerequisites. **Your path** numbers concepts in the order you discovered them. Drag empty space to rotate, drag a dot to move it, or pause the motion.
 
 ## Ask a question
 

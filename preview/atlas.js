@@ -24,12 +24,13 @@ function save(next) {
   localStorage.setItem(key, JSON.stringify(next));
   state = next;
 }
-const green = "#00685e",
-  red = "#ba4323";
-const line = (d, color = "#cfd9d4", width = 1, dash = "", id = "") =>
+// Baseline and comparison differ by weight and dash, never by hue.
+const baselineInk = "#a3a3a3",
+  caseInk = "#1c1c1c";
+const line = (d, color = "#e9e9e8", width = 1, dash = "", id = "") =>
   `<path d="${d}" stroke="${color}" stroke-width="${width}" stroke-dasharray="${dash}" fill="none" ${id ? 'id="' + id + '"' : ""}/>`;
 const label = (x, y, t, anchor = "middle") =>
-  `<text x="${x}" y="${y}" text-anchor="${anchor}" fill="#304441" font-size="16">${t}</text>`;
+  `<text x="${x}" y="${y}" text-anchor="${anchor}" fill="#555" font-size="16">${t}</text>`;
 function graph(title, xname, yname, xs, ys, paths) {
   return `<svg class="chart" viewBox="0 0 520 350" role="img" aria-label="${title}">${label(13, 22, yname, "start")}${xs.map((v, i) => label(55 + (i * 440) / (xs.length - 1), 313, v)).join("")}${ys
     .map((v, i) => {
@@ -38,7 +39,7 @@ function graph(title, xname, yname, xs, ys, paths) {
     })
     .join(
       "",
-    )}${line("M55 40V290H500", "#354341", 2)}${label(275, 343, xname)}${paths}</svg>`;
+    )}${line("M55 40V290H500", "#8e8e8e", 2)}${label(275, 343, xname)}${paths}</svg>`;
 }
 const x = (v) => 55 + v * 2.75,
   y = (p) => 290 - p * 1.5;
@@ -54,21 +55,21 @@ function segments({ edv, esv, open, end, fill }) {
 }
 function plot(c, show) {
   let paths = segments(baseline)
-    .map((s, i) => line(s, green, 4, "", "phase" + i))
+    .map((s, i) => line(s, baselineInk, 4, "", "phase" + i))
     .join("");
   if (show) {
     if (c === cases[2])
       for (const [v, color] of [
-        [50, green],
-        [35, red],
+        [50, baselineInk],
+        [35, caseInk],
       ])
         paths += line(`M55 290L${x(v * 1.6)} 50`, color, 2, "3 5");
     paths += segments(c)
-      .map((s) => line(s, red, 4, "10 6"))
+      .map((s) => line(s, caseInk, 4, "10 6"))
       .join("");
   }
   return (
-    `<div class="row spread legend"><span>━━ Baseline</span><span class="changed">${show ? "┅┅ " + c.label : "Predict to compare"}</span></div>` +
+    `<div class="row spread legend"><span class="base">━━ Baseline</span><span class="changed">${show ? "┅┅ " + c.label : "Predict to compare"}</span></div>` +
     graph(
       "Counterclockwise LV loop. Baseline fills from 50 to 120 mL and ejects 70 mL.",
       "LV volume (mL)",
@@ -79,7 +80,7 @@ function plot(c, show) {
         label(x(50) - 9, 212, "ESV", "end") +
         label(x(120) + 10, 212, "EDV", "start") +
         label(287, 235, "SV  ↔") +
-        '<circle id="dot" r="8" fill="#202f30" stroke="white" stroke-width="2" cx="192.5" cy="284"/>',
+        '<circle id="dot" r="8" fill="#1c1c1c" stroke="white" stroke-width="2" cx="192.5" cy="284"/>',
     )
   );
 }
@@ -237,14 +238,14 @@ function companion() {
       j ? "JVP · relative displacement" : "Right atrial pressure (mmHg)",
       [0, 0.2, 0.4, 0.6, 0.8],
       j ? ["Low", "", "High"] : [0, 4, 8],
-      line(wave, j ? red : green, 4, j ? "9 5" : "") +
+      line(wave, j ? caseInk : baselineInk, 4, j ? "9 5" : "") +
         ["a", "c", "x", "v", "y"]
           .map((t, i) =>
             label([110, 165, 240, 370, 420][i], [95, 140, 255, 110, 240][i], t),
           )
           .join(""),
     );
-  main.innerHTML += `<div class="grid">${rail("return")}<section class="panel"><h2>Where do the flows agree?</h2><div class="legend">━━ Cardiac output　<span class="changed">┅┅ Venous return</span></div>${graph("Flows meet at 2 mmHg and 5 L/min", "Right atrial pressure (mmHg)", "Flow (L/min)", [0, 2, 4, 6, 8], [0, 2, 4, 6, 8], line("M55 230 Q110 170 165 140 T495 75".replace("T495 75", "Q280 76 495 75"), green, 4) + line("M55 90L495 290", red, 4, "10 5") + '<circle cx="165" cy="140" r="7"/>' + label(200, 110, "2 mmHg · 5 L/min"))}
+  main.innerHTML += `<div class="grid">${rail("return")}<section class="panel"><h2>Where do the flows agree?</h2><div class="legend"><span class="base">━━ Cardiac output</span>　<span class="changed">┅┅ Venous return</span></div>${graph("Flows meet at 2 mmHg and 5 L/min", "Right atrial pressure (mmHg)", "Flow (L/min)", [0, 2, 4, 6, 8], [0, 2, 4, 6, 8], line("M55 230 Q110 170 165 140 T495 75".replace("T495 75", "Q280 76 495 75"), baselineInk, 4) + line("M55 90L495 290", caseInk, 4, "10 5") + '<circle cx="165" cy="140" r="7"/>' + label(200, 110, "2 mmHg · 5 L/min"))}
 <p>With upstream pressure and resistance fixed, higher right atrial pressure reduces the gradient driving return. At fixed heart rate and contractility, greater filling can raise output. The intersection sets steady flow and pressure together.</p>
 <h3>One right-heart cycle</h3>${trace(false)}${trace(true)}<p>These schematic traces share timing. Atrial contraction makes <b>a</b>. Early ventricular contraction can bulge the closed tricuspid valve (<b>c</b>). Atrial relaxation and downward valve motion contribute to <b>x</b>. Filling against the closed valve builds <b>v</b>. Opening allows rapid emptying (<b>y</b>).</p>${sources([3, 4])}</section><section class="panel"><small>Connect the chapters</small><h2>${esc(state.book.connectors[0].question)}</h2><p>${esc(state.book.concepts[1].body)} At 70 mL per beat, 60 and 90 beats/min give 4.2 and 6.3 L/min.</p><p>A single LV loop cannot reveal right atrial pressure or jugular timing. Venous column height estimates mean pressure. Surface contours can blur waves or include a carotid impulse.</p><a href="#lesson">${esc(state.book.connectors[1].question)} →</a></section></div>`;
 }

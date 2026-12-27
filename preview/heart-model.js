@@ -92,6 +92,12 @@ function pose(xyz, kind) {
   }
   return out;
 }
+// Black and white pass: keep each structure's reference color above, show its lightness.
+const tone = (hex) => {
+  const c = new T.Color(hex).convertLinearToSRGB();
+  const v = 0.3 * c.r + 0.59 * c.g + 0.11 * c.b;
+  return new T.Color().setRGB(v, v, v, T.SRGBColorSpace);
+};
 export async function makeHeart(canvas, onPick, signal) {
   cache ??= fetch("/heart.bin")
     .then((r) => {
@@ -116,13 +122,13 @@ export async function makeHeart(canvas, onPick, signal) {
   const scene = new T.Scene(),
     model = new T.Group(),
     camera = new T.OrthographicCamera(-100, 100, 100, -100, 1, 700);
-  scene.add(model, new T.HemisphereLight(0xfff7ef, 0x826d84, 1.7));
+  scene.add(model, new T.HemisphereLight(0xffffff, 0x777777, 1.7));
   camera.position.z = 350;
   for (const [x, y, z, intensity] of [
     [-1, 2, 3, 2],
     [2, 1, -2, 2.5],
   ]) {
-    const light = new T.DirectionalLight(0xfff7f0, intensity);
+    const light = new T.DirectionalLight(0xffffff, intensity);
     light.position.set(x, y, z);
     scene.add(light);
   }
@@ -134,7 +140,7 @@ export async function makeHeart(canvas, onPick, signal) {
     geom.computeVertexNormals();
     geom.morphAttributes.position = [new T.BufferAttribute(pose(xyz, kind), 3)];
     const material = new T.MeshStandardMaterial({
-      color: groups[kind][2],
+      color: tone(groups[kind][2]),
       roughness: 0.56,
       side: T.DoubleSide,
     });
@@ -168,7 +174,7 @@ export async function makeHeart(canvas, onPick, signal) {
             gl_Position=projectionMatrix*modelViewMatrix*vec4(transformed,1.);
           }`,
           fragmentShader: `varying float rim;
-          void main(){gl_FragColor=vec4(.42,.82,1.,.012+.16*rim);}`,
+          void main(){gl_FragColor=vec4(.8,.8,.8,.012+.16*rim);}`,
         }),
       );
       ghost.morphTargetInfluences = mesh.morphTargetInfluences;
@@ -204,7 +210,7 @@ export async function makeHeart(canvas, onPick, signal) {
       const cap = new T.Mesh(
         new T.PlaneGeometry(260, 260),
         new T.MeshBasicMaterial({
-          color: envelope || k === 0 ? 0xd79383 : k === 3 ? 0xff775e : 0x56bce4,
+          color: envelope || k === 0 ? 0x8c8c8c : k === 3 ? 0xffffff : 0x3c3c3c,
           stencilWrite: true,
           stencilFunc: T.NotEqualStencilFunc,
           stencilRef: 0,
@@ -231,9 +237,9 @@ export async function makeHeart(canvas, onPick, signal) {
       m.material.clippingPlanes = slice && cut ? [plane] : null;
       m.material.color.set(
         slice
-          ? ([0x8c4651, 0xe07d6b, 0x558db5, 0xe44737, 0x248cc6][k] ??
-              groups[k][2])
-          : groups[k][2],
+          ? ([0x5c5c5c, 0x9a9a9a, 0x7c7c7c, 0xffffff, 0x3c3c3c][k] ??
+              tone(groups[k][2]))
+          : tone(groups[k][2]),
       );
       if (slice) m.visible = k <= 15 && (!tissue || cut);
       m.material.needsUpdate = true;
@@ -288,7 +294,7 @@ export async function makeHeart(canvas, onPick, signal) {
   function pick(kind) {
     selection = kind;
     for (const m of model.children)
-      m.material.emissive.set(m.userData.kind === kind ? 0x603118 : 0);
+      m.material.emissive.set(m.userData.kind === kind ? 0x4a4a4a : 0);
     onPick(groups[kind]?.[1] || "Select a structure");
     render();
   }

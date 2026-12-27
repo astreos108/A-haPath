@@ -3,7 +3,6 @@ let stopHeart=()=>{};
 import katex from '/vendor/katex/katex.mjs';
 import {createGraph} from './graph.js';
 const $=s=>document.querySelector(s),esc=v=>String(v).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
-document.body.append($('#chat-overlay'));
 const status=message=>{$('#app-status').textContent=message;};
 let books=[],book,concept,state={notes:[],journeys:{}},quote='',savedRange=null,mapMode=false,prior=[],chatHistory=[],controller,navBusy=false,widgetRaf=0;
 async function api(path,body){if(window.__AHA_STATIC__)return staticApi(path,body);const response=await fetch(path,{method:body?'POST':'GET',headers:body?{'Content-Type':'application/json'}:{},...(body?{body:JSON.stringify(body)}:{})});let result;try{result=await response.json();}catch{throw new Error('The server returned an unreadable response.');}if(!response.ok)throw new Error(result.error||'Request failed');return result;}
@@ -62,16 +61,16 @@ const factCallouts={
   'bf-concept-diffusion-mechanism':'Net movement is just the balance of random collisions — more happen from the crowded side, so the crowd spreads out.',
 };
 const graph=await createGraph($('#graph-canvas'),$('#node-labels'),id=>navigate(id),()=>setMap(true));
-function setMap(value){mapMode=value;document.body.classList.toggle('map-mode',value);$('#map-summary').hidden=!value;$('#map-toggle').textContent=value?'Read concept':'Explore map';graph.setMode(value);hideSelection();$('#graph-stage').inert=!value;$('#map-suggestions').hidden=true;if(value){stopHeart();cancelAnimationFrame(widgetRaf);widgetRaf=0;composer.placeholder='Ask a question…';$('#note-floater').hidden=true;$('#chat-overlay').hidden=true;controller?.abort();}}
+function setMap(value){mapMode=value;document.body.classList.toggle('map-mode',value);$('#map-toggle').setAttribute('aria-pressed',String(value));$('#map-toggle').title=value?'Return to concept':'Concept map';closeMenus();graph.setMode(value);hideSelection();$('#graph-stage').inert=!value;$('#map-suggestions').hidden=true;if(value){stopHeart();cancelAnimationFrame(widgetRaf);widgetRaf=0;composer.placeholder='Ask a question…';$('#note-floater').hidden=true;$('#chat-overlay').hidden=true;syncMode();controller?.abort();}}
 function hideSelection(){$('#selection-tools').hidden=true;}
 function loadBook(id,entryId){book=books.find(b=>b.id===id);graph.load(book);prior=[];const remembered=state.journeys[book.id]?.at(-1)?.conceptId;const target=book.concepts.some(c=>c.id===entryId)?entryId:remembered||book.concepts[0].id;if(entryId)return navigate(target,undefined,false);
 concept=book.concepts.find(c=>c.id===target);chatHistory=[];controller?.abort();render();setMap(true);history.replaceState(null,'','/?book='+encodeURIComponent(book.id));return Promise.resolve();}
 async function navigate(id,viaConnectorId,remember=true){if(navBusy)return;const next=book.concepts.find(c=>c.id===id);if(!next)return;navBusy=true;
- try{if(remember&&concept&&concept.id!==id)prior.push(concept.id);const steps=state.journeys[book.id]??[];if(steps.at(-1)?.conceptId!==id){state=await api('/api/journey',{bookId:book.id,conceptId:id,...(viaConnectorId && steps.at(-1)?.conceptId===concept?.id?{viaConnectorId}:{})});}concept=next;quote='';savedRange=null;chatHistory=[];controller?.abort();$('#chat-overlay').hidden=true;$('#note-floater').hidden=true;document.body.classList.remove('library-expanded');$('#library-toggle').setAttribute('aria-expanded','false');setMap(false);render();history.replaceState(null,'',`/?book=${encodeURIComponent(book.id)}&concept=${encodeURIComponent(id)}`);status('');}
+ try{if(remember&&concept&&concept.id!==id)prior.push(concept.id);const steps=state.journeys[book.id]??[];if(steps.at(-1)?.conceptId!==id){state=await api('/api/journey',{bookId:book.id,conceptId:id,...(viaConnectorId && steps.at(-1)?.conceptId===concept?.id?{viaConnectorId}:{})});}concept=next;quote='';savedRange=null;chatHistory=[];controller?.abort();$('#chat-overlay').hidden=true;$('#note-floater').hidden=true;if(innerWidth<=800)setLibrary(false);syncMode();setMap(false);render();history.replaceState(null,'',`/?book=${encodeURIComponent(book.id)}&concept=${encodeURIComponent(id)}`);status('');}
  catch(error){status(error.message);}finally{navBusy=false;}}
 function render(){
  cancelAnimationFrame(widgetRaf);widgetRaf=0;
- $('#books').innerHTML=books.map((b,i)=>`<button data-book="${esc(b.id)}" aria-pressed="${b.id===book.id}">${b.id==='cv-mechanics'?'Cardiovascular':i===0?'Biology':'Mathematics'}</button>`).join('');
+ $('#books').innerHTML=books.map(b=>`<button data-book="${esc(b.id)}" aria-pressed="${b.id===book.id}">${subjectName(b)}</button>`).join('');
  $('.heart-entry').hidden=book.id!=='cv-mechanics';
  $('#concept-list').innerHTML=book.concepts.map(c=>`<button class="concept-button" data-concept="${esc(c.id)}" ${c.id===concept.id?'aria-current="page"':''}>${esc(c.title)}</button>`).join('');
  // Your path: concepts in first-visit order, deduplicated.
@@ -82,13 +81,13 @@ function render(){
    ?'<p class="path-empty">Your path starts when you open your first concept.</p>'
    :pathOrder.map((c,i)=>`<button class="concept-button path-step${c.id===concept.id?' is-current':''}" data-concept="${esc(c.id)}" ${c.id===concept.id?'aria-current="page"':''}><span class="path-step-num">${i+1}</span>${esc(c.title)}</button>`).join('');
  $('#path-list').innerHTML=pathHtml;
- $('#subject-label').textContent=book.topics.find(t=>t.conceptIds.includes(concept.id))?.name||book.title;
+ $('#doc-title').textContent=concept.title;document.title=concept.title+' · A-haPath';$('#subject-label').textContent=book.topics.find(t=>t.conceptIds.includes(concept.id))?.name||book.title;
  const parts=concept.body.split(/\n\s*\n/).filter(Boolean);let paragraphs=parts;
  if(parts.length===1){const sentences=concept.body.match(/[^.!?]+[.!?]+(?:\s|$)|[^.!?]+$/g)||[concept.body];paragraphs=[];for(let i=0;i<sentences.length;i+=2)paragraphs.push(sentences.slice(i,i+2).join(' '));}
  const objectives=book.objectives.filter(o=>o.appliedFactIds.some(id=>concept.factIds.includes(id)));
  const goals=objectives.length?objectives:[{skill:'Explain',content:concept.title}];
  const outgoing=book.connectors.filter(e=>e.sourceConceptId===concept.id);
- $('#concept-content').innerHTML=`<h1>${esc(concept.title)}</h1>${goals.map(o=>`<div class="learning-objective"><b>${esc(o.skill)}</b><span>${esc(o.content)}</span></div>`).join('')}<div class="passage" id="passage">${paragraphs.map((p,i)=>`<p>${passageText(p.trim())}${resourcePills(i)}</p>${inlineFacts(p)}${inlineWidget(p)}`).join('')}</div><section class="next-questions"><h2>What are you wondering next?</h2>${outgoing.map(e=>`<button class="question" data-edge="${esc(e.id)}"><strong>${esc(e.question)}</strong><small>${esc(book.concepts.find(c=>c.id===e.destinationConceptId).title)}</small></button>`).join('')}</section>`;
+ $('#concept-content').innerHTML=`<h1>${esc(concept.title)}</h1><div class="passage" id="passage">${paragraphs.map((p,i)=>`<p>${passageText(p.trim())}${resourcePills(i)}</p>${inlineFacts(p)}${inlineWidget(p)}`).join('')}</div><section class="after goals"><h2>What this prepares you to do</h2>${goals.map(o=>`<p class="learning-objective"><b>${esc(o.skill)}.</b> ${esc(o.content)}</p>`).join('')}</section><section class="after next-questions"><h2>What are you wondering next?</h2>${outgoing.map(e=>`<button class="question" data-edge="${esc(e.id)}"><strong>${esc(e.question)}</strong><small>${esc(book.concepts.find(c=>c.id===e.destinationConceptId).title)}</small></button>`).join('')}</section>`;
  stopHeart();
  const questions=$('.next-questions');
  if(!mapMode && book.id==='cv-mechanics' && !['return','pulse'].includes(concept.id)){
@@ -97,7 +96,7 @@ function render(){
    stopHeart=mountHeart(host);
  }
  const knowledge=document.createElement('section');
- knowledge.className='knowledge';
+ knowledge.className='after knowledge';
  const related=cs=>cs.map(c=>`<button data-concept="${esc(c.id)}">${esc(c.title)} ↗</button>`).join('');
  const pre=book.concepts.filter(c=>concept.prerequisiteConceptIds?.includes(c.id));
  const source=f=>/^https?:/.test(f.provenance)?`<a href="${esc(f.provenance)}" target="_blank" rel="noreferrer">Source ↗</a>`:esc(f.provenance);
@@ -130,21 +129,70 @@ function restoreHighlights(notes){
   try{const range=document.createRange();range.setStart(first.node,index-first.start);range.setEnd(last.node,end-last.start);const mark=document.createElement('mark');mark.append(range.extractContents());range.insertNode(mark);mark.tabIndex=0;mark.setAttribute('role','button');mark.setAttribute('aria-label','Open saved note');const open=()=>{resetProfessorComposer();$('#note-quote').textContent=note.quote;$('#note-input').value=note.text;$('#note-input').readOnly=true;$('#save-note').hidden=true;quote=note.quote;$('#note-floater').hidden=false;};mark.onclick=open;mark.onkeydown=e=>{if(e.key==='Enter'||e.key===' '){e.preventDefault();open();}};}catch{}
  }
 }
-document.addEventListener('click',e=>{const b=e.target.closest('[data-book]');if(b){document.body.classList.remove('library-expanded');$('#library-toggle').setAttribute('aria-expanded','false');loadBook(b.dataset.book).then(()=>setMap(true));return;}const edge=e.target.closest('[data-edge]');if(edge){const conn=book.connectors.find(c=>c.id===edge.dataset.edge);if(conn)navigate(conn.destinationConceptId,conn.id);return;}const c=e.target.closest('[data-concept]');if(c)navigate(c.dataset.concept);});
-$('#map-toggle').onclick=()=>mapMode?navigate(concept.id):setMap(true);$('#return-reading').onclick=()=>navigate(concept.id);$('#reset-map').onclick=()=>graph.resetView();$('#motion-toggle').onclick=e=>{const button=e.currentTarget,paused=button.getAttribute('aria-pressed')==='false';graph.setPaused(paused);button.setAttribute('aria-pressed',String(paused));button.textContent=paused?'Resume motion':'Pause motion';};
-$('#go-back').onclick=()=>{const id=prior.pop();if(id)navigate(id,undefined,false);};
+document.addEventListener('click',e=>{const b=e.target.closest('[data-book]');if(b){if(innerWidth<=800)setLibrary(false);loadBook(b.dataset.book).then(()=>setMap(true));return;}const edge=e.target.closest('[data-edge]');if(edge){const conn=book.connectors.find(c=>c.id===edge.dataset.edge);if(conn)navigate(conn.destinationConceptId,conn.id);return;}const c=e.target.closest('[data-concept]');if(c)navigate(c.dataset.concept);});
+$('#map-toggle').onclick=()=>mapMode?navigate(concept.id):setMap(true);$('#reset-map').onclick=()=>{graph.resetView();closeMenus();};$('#motion-toggle').onclick=e=>{const button=e.currentTarget,paused=button.getAttribute('aria-pressed')==='false';graph.setPaused(paused);button.setAttribute('aria-pressed',String(paused));button.textContent=paused?'Resume motion':'Pause motion';closeMenus();};
+$('#go-back').onclick=()=>{closeMenus();const id=prior.pop();if(id)navigate(id,undefined,false);};
 function showSelection(){const s=getSelection(),passage=$('#passage');if(!s||s.isCollapsed||!passage?.contains(s.anchorNode)||!passage.contains(s.focusNode)){hideSelection();return;}quote=s.toString().trim();if(!quote){hideSelection();return;}savedRange=s.getRangeAt(0).cloneRange();const r=savedRange.getBoundingClientRect();const toolbar=$('#selection-tools');toolbar.hidden=false;const width=toolbar.getBoundingClientRect().width;toolbar.style.left=Math.max(8,Math.min(innerWidth-width-8,r.left+r.width/2-width/2))+'px';toolbar.style.top=Math.max(8,r.top-48)+'px';}
-document.addEventListener('pointerup',e=>{if(e.target.closest('.selection-tools,#note-floater,#chat-overlay'))return;setTimeout(showSelection,0);});document.addEventListener('keyup',e=>{if(e.key==='Shift'||e.key.startsWith('Arrow'))showSelection();if(e.key==='Escape'){hideSelection();$('#note-floater').hidden=true;closeChat();}});document.addEventListener('scroll',hideSelection,true);
+document.addEventListener('pointerup',e=>{if(e.target.closest('.selection-tools,#note-floater,#chat-overlay'))return;setTimeout(showSelection,0);});document.addEventListener('keyup',e=>{if(e.key==='Shift'||e.key.startsWith('Arrow'))showSelection();if(e.key==='Escape'){if(closeMenus())return;hideSelection();$('#note-floater').hidden=true;closeChat();}});document.addEventListener('scroll',hideSelection,true);
 $('#selection-note').onpointerdown=e=>e.preventDefault();$('#selection-note').onclick=()=>{resetProfessorComposer();hideSelection();$('#note-input').readOnly=false;$('#save-note').hidden=false;$('#note-quote').textContent=quote;$('#note-floater').hidden=false;$('#note-input').value='';$('#note-status').textContent='';$('#note-input').focus();};$('#close-note').onclick=()=>{$('#note-floater').hidden=true;$('#reader').focus();};
 $('#save-note').onclick=async()=>{const text=$('#note-input').value.trim();if(!text){$('#note-status').textContent='Write a note first.';return;}$('#save-note').disabled=true;try{state=await api('/api/notes',{bookId:book.id,conceptId:concept.id,quote,text});renderNotes();$('#note-floater').hidden=true;status('Note saved on this device.');}catch(error){$('#note-status').textContent=error.message;}finally{$('#save-note').disabled=false;}};
-$('#selection-resources').onclick=()=>{hideSelection();$('#resources').scrollIntoView({behavior:matchMedia('(prefers-reduced-motion: reduce)').matches?'auto':'smooth',block:'nearest'});setMap(true);};
-function openChat(selectedQuote=''){quote=selectedQuote;$('#chat-overlay').hidden=false;$('#chat-context-label').textContent=concept.title;$('#chat-quote').textContent=quote;$('#chat-quote').hidden=!quote;$('#chat-messages').innerHTML='<p class="chat-welcome"></p>';chatHistory=[];$('#chat-status').dataset.busy='false';$('#chat-status').textContent=window.__AHA_GEMINI__?'Gemini receives your question and chapter context.':'On-device DistilBERT · first use downloads about 65 MB.';const outgoingQuestions=book.connectors.filter(e=>e.sourceConceptId===concept.id).slice(0,3);$('#chat-suggestions').innerHTML=outgoingQuestions.map(e=>`<button class="suggestion" data-suggested-edge="${esc(e.id)}">${esc(e.question)}</button>`).join('')+(window.__AHA_STATIC__?'':['Explain the foundations','Give me a worked example'].map(s=>`<button class="suggestion">${esc(s)}</button>`).join(''));composer.focus();hideSelection();}
+$('#selection-resources').onclick=()=>{hideSelection();setLibrary(true);$('#sources').open=true;$('#sources').scrollIntoView({block:'nearest'});};
+function openChat(selectedQuote=''){quote=selectedQuote;$('#chat-overlay').hidden=false;$('#chat-context-label').textContent=concept.title;$('#chat-quote').textContent=quote;$('#chat-quote').hidden=!quote;$('#chat-messages').innerHTML='<p class="chat-welcome"></p>';chatHistory=[];$('#chat-status').dataset.busy='false';$('#chat-status').textContent=window.__AHA_GEMINI__?'Gemini receives your question and chapter context.':'On-device DistilBERT · first use downloads about 65 MB.';const outgoingQuestions=book.connectors.filter(e=>e.sourceConceptId===concept.id).slice(0,3);$('#chat-suggestions').innerHTML=outgoingQuestions.map(e=>`<button class="suggestion" data-suggested-edge="${esc(e.id)}">${esc(e.question)}</button>`).join('')+(window.__AHA_STATIC__?'':['Explain the foundations','Give me a worked example'].map(s=>`<button class="suggestion">${esc(s)}</button>`).join(''));syncMode();composer.focus();hideSelection();}
 let chatFromNote=false;
-function closeChat(){composer.placeholder='Ask a question…';composer.value='';if(chatFromNote){chatFromNote=false;$('#note-floater').hidden=false;}controller?.abort();$('#chat-overlay').hidden=true;(mapMode ? composer : $('#reader')).focus();}
-$('#library-toggle').onclick = event => {
-  const expanded = document.body.classList.toggle('library-expanded');
-  event.currentTarget.setAttribute('aria-expanded', String(expanded));
+function closeChat(){composer.placeholder='Ask a question…';composer.value='';if(chatFromNote){chatFromNote=false;$('#note-floater').hidden=false;}controller?.abort();$('#chat-overlay').hidden=true;syncMode();(mapMode ? composer : $('#reader')).focus();}
+// Toolbar. The library, menu and search are the same in the map and in a document.
+function setLibrary(open){
+  document.body.classList.toggle('library-expanded',open);
+  $('#library-toggle').setAttribute('aria-expanded',String(open));
+  graph.fit();
+}
+$('#library-toggle').onclick=()=>setLibrary(!document.body.classList.contains('library-expanded'));
+$('#library-close').onclick=()=>{setLibrary(false);$('#library-toggle').focus();};
+function syncMode(){
+  const asking=!$('#chat-overlay').hidden;
+  $('#read-mode').setAttribute('aria-pressed',String(!asking));
+  $('#ask-concept').setAttribute('aria-pressed',String(asking));
+}
+const menus=[['#more-toggle','#more-menu'],['#search-toggle','#search-panel']];
+function closeMenus(except){
+  let closed=false;
+  for(const [toggle,panel] of menus){
+    if(panel===except||$(panel).hidden)continue;
+    if($(panel).contains(document.activeElement))$(toggle).focus();
+    $(panel).hidden=true;$(toggle).setAttribute('aria-expanded','false');closed=true;
+  }
+  return closed;
+}
+function toggleMenu(toggle,panel){
+  closeMenus(panel);
+  const open=$(panel).hidden;$(panel).hidden=!open;$(toggle).setAttribute('aria-expanded',String(open));
+  return open;
+}
+$('#more-toggle').onclick=()=>toggleMenu(...menus[0]);
+function openSearch(){if(toggleMenu(...menus[1])){$('#search-input').value='';showResults();$('#search-input').focus();}}
+$('#search-toggle').onclick=openSearch;
+const subjectName=b=>b.id==='cv-mechanics'?'Cardiovascular':b.id.startsWith('bio')?'Biology':'Mathematics';
+function showResults(){
+  const term=$('#search-input').value.trim().toLowerCase();
+  const all=(term?books:[book]).filter(Boolean).flatMap(b=>b.concepts.map(c=>({b,c})));
+  const inTitle=all.filter(({c})=>c.title.toLowerCase().includes(term));
+  const inBody=all.filter(({c})=>!c.title.toLowerCase().includes(term)&&c.body.toLowerCase().includes(term));
+  $('#search-results').innerHTML=[...inTitle,...inBody].map(({b,c})=>`<button data-result="${esc(c.id)}" data-in="${esc(b.id)}">${esc(c.title)}<small>${subjectName(b)}</small></button>`).join('')||'<p>No concept mentions that.</p>';
+}
+$('#search-input').oninput=showResults;
+$('#search-panel').onkeydown=e=>{
+  const results=[...$('#search-results').querySelectorAll('button')],at=results.indexOf(document.activeElement);
+  if(e.key==='Enter'&&at<0){e.preventDefault();results[0]?.click();}
+  if(e.key==='ArrowDown'){e.preventDefault();results[Math.min(at+1,results.length-1)]?.focus();}
+  if(e.key==='ArrowUp'){e.preventDefault();(results[at-1]||$('#search-input')).focus();}
 };
+$('#search-results').onclick=e=>{
+  const b=e.target.closest('[data-result]');if(!b)return;
+  closeMenus();
+  if(b.dataset.in===book.id)navigate(b.dataset.result);else loadBook(b.dataset.in,b.dataset.result);
+};
+document.addEventListener('keydown',e=>{if((e.metaKey||e.ctrlKey)&&e.key.toLowerCase()==='k'){e.preventDefault();openSearch();}});
+document.addEventListener('pointerdown',e=>{if(!e.target.closest('#more-menu,#search-panel,#more-toggle,#search-toggle'))closeMenus();});
 const composer = $('#map-question'), suggestions = $('#map-suggestions');
 composer.onfocus = () => {
   if (!book || !concept || !$('#chat-overlay').hidden) return;
@@ -158,7 +206,7 @@ composer.onfocus = () => {
 };
 composer.oninput = () => { suggestions.hidden = true; };
 document.addEventListener('pointerdown', e=>{if(!e.target.closest('#ask-bar'))suggestions.hidden=true;});
-$('#ask-concept').onclick=()=>openChat();$('#selection-ask').onclick=()=>openChat(quote);$('#close-chat').onclick=closeChat;
+$('#ask-concept').onclick=()=>$('#chat-overlay').hidden?openChat():closeChat();$('#read-mode').onclick=()=>{if(!$('#chat-overlay').hidden)closeChat();};$('#selection-ask').onclick=()=>openChat(quote);$('#close-chat').onclick=closeChat;
 $('#chat-suggestions').onclick=e=>{const button=e.target.closest('button');if(!button)return;if(button.dataset.suggestedEdge){const edge=book.connectors.find(e=>e.id===button.dataset.suggestedEdge&&e.sourceConceptId===concept.id);if(edge)navigate(edge.destinationConceptId,edge.id);return;}composer.value=button.textContent;$('#ask-bar').requestSubmit();};
 $('#ask-bar').onsubmit=async e=>{
   e.preventDefault();
@@ -181,7 +229,7 @@ try {
   entries.push({question,conceptId:concept.id,needsReview:result.needsReview===true,source:result.source||concept.title});
   localStorage.setItem(historyKey,JSON.stringify(entries.slice(-200)));
 } catch {}
-chatHistory.push({role:'user',content:question},{role:'assistant',content:result.answer});if(result.connectorId){const edge=book.connectors.find(e=>e.id===result.connectorId&&e.sourceConceptId===concept.id);if(edge){const button=document.createElement('button');button.className='question';button.textContent=edge.question+' →';button.dataset.edge=edge.id;messages.append(button);}}$('#chat-status').textContent=result.source?'On-device DistilBERT · '+result.source:(result.provider||'AI')+' · '+concept.title;}catch(error){if(error.name!=='AbortError'){$('#chat-status').textContent=error.message;input.value=question;}}finally{if(controller.signal===signal){indicator.dataset.busy='false';$('#send-chat').disabled=false;}messages.scrollTop=messages.scrollHeight;}};
+chatHistory.push({role:'user',content:question},{role:'assistant',content:result.answer});if(result.connectorId){const edge=book.connectors.find(e=>e.id===result.connectorId&&e.sourceConceptId===concept.id);if(edge){const button=document.createElement('button');button.className='question';button.textContent=edge.question;button.dataset.edge=edge.id;messages.append(button);}}$('#chat-status').textContent=result.source?'On-device DistilBERT · '+result.source:(result.provider||'AI')+' · '+concept.title;}catch(error){if(error.name!=='AbortError'){$('#chat-status').textContent=error.message;input.value=question;}}finally{if(controller.signal===signal){indicator.dataset.busy='false';$('#send-chat').disabled=false;}messages.scrollTop=messages.scrollHeight;}};
 function resourcePills(index){return book.resources.filter(r=>concept.resourceIds.includes(r.id)).filter((r,i)=>i%Math.max(1,concept.body.split(/\n\s*\n/).length)===index).map(r=>` <span class="inline-resource"><button data-resource="${esc(r.id)}" aria-expanded="false">↗ ${esc(r.label)}</button><span class="resource-expansion" hidden>${esc(r.kind)} · ${r.url?`<a href="${esc(r.url)}" target="_blank" rel="noopener noreferrer">Open resource ↗</a>`:'Awaiting educator-selected resource'}</span></span>`).join('');}
 document.addEventListener('click',e=>{const b=e.target.closest('[data-resource]');if(b){const expanded=b.getAttribute('aria-expanded')==='true';b.setAttribute('aria-expanded',String(!expanded));b.nextElementSibling.hidden=expanded;}});
 function mathText(text){return text.split(/(\$\$[\s\S]+?\$\$|\$[^$]+\$)/g).map(part=>part.startsWith('$')?katex.renderToString(part.slice(part.startsWith('$$')?2:1,part.startsWith('$$')?-2:-1),{displayMode:part.startsWith('$$'),throwOnError:false,trust:false}):esc(part)).join('');}
@@ -194,10 +242,6 @@ function dismissReader() {
   document.querySelector('.orb.current')?.focus({preventScroll:true});
 }
 $('#reader-close').onclick=dismissReader;
-document.addEventListener('click',event=>{
-  if(!mapMode && !event.target.closest('#reader,button,a,input,textarea,.graph-controls,.chat-overlay,.selection-tools,.note-floater,.role-entry,.heart-dialog') && $('#chat-overlay').hidden && $('#note-floater').hidden && !getSelection()?.toString()) dismissReader();
-});
-
 function passageText(text){
   const anchor=factAnchors[concept.id];
   if(!anchor || !text.includes(anchor))return mathText(text);
@@ -289,14 +333,21 @@ function mountWidgets(){
   mountODC();
 }
 
+// Draw at the screen's pixel density while the figure code keeps its own coordinates.
+function crisp(canvas){
+  const W=canvas.width,H=canvas.height,scale=Math.max(2,Math.ceil(devicePixelRatio||1));
+  canvas.width=W*scale;canvas.height=H*scale;
+  const ctx=canvas.getContext('2d');ctx.scale(scale,scale);
+  return {ctx,W,H};
+}
+
 function mountSecant(){
   const canvas=document.getElementById('secant-canvas');
   if(!canvas)return;
-  const ctx=canvas.getContext('2d');
+  const {ctx,W,H}=crisp(canvas);
   const slider=document.getElementById('secant-h');
   const hVal=document.getElementById('secant-h-val');
   const slopeEl=document.getElementById('secant-slope');
-  const W=canvas.width,H=canvas.height;
   const a=1; // fixed left point on f(x)=x²
   function f(x){return x*x;}
   function draw(){
@@ -311,28 +362,28 @@ function mountSecant(){
     function px(x){return (x-xMin)/(xMax-xMin)*W;}
     function py(y){return H-(y-yMin)/(yMax-yMin)*H;}
     // grid
-    ctx.strokeStyle='#e8e5e0';ctx.lineWidth=1;
+    ctx.strokeStyle='#eeeeee';ctx.lineWidth=1;
     for(let gx=0;gx<=3;gx++){ctx.beginPath();ctx.moveTo(px(gx),0);ctx.lineTo(px(gx),H);ctx.stroke();}
     for(let gy=0;gy<=8;gy+=2){ctx.beginPath();ctx.moveTo(0,py(gy));ctx.lineTo(W,py(gy));ctx.stroke();}
     // axes
-    ctx.strokeStyle='#aaa';ctx.lineWidth=1.5;
+    ctx.strokeStyle='#b4b4b4';ctx.lineWidth=1.5;
     ctx.beginPath();ctx.moveTo(px(0),0);ctx.lineTo(px(0),H);ctx.stroke();
     ctx.beginPath();ctx.moveTo(0,py(0));ctx.lineTo(W,py(0));ctx.stroke();
     // curve f(x)=x²
-    ctx.strokeStyle='#6b7280';ctx.lineWidth=2;
+    ctx.strokeStyle='#a3a3a3';ctx.lineWidth=2;
     ctx.beginPath();
     for(let i=0;i<=200;i++){const x=xMin+i*(xMax-xMin)/200;const y=f(x);if(i===0)ctx.moveTo(px(x),py(y));else ctx.lineTo(px(x),py(y));}
     ctx.stroke();
     // tangent line at a (slope=2a=2)
     const tanSlope=2*a;
-    ctx.strokeStyle='#c9b99a';ctx.lineWidth=1.5;ctx.setLineDash([6,4]);
+    ctx.strokeStyle='#6a6a6a';ctx.lineWidth=1.5;ctx.setLineDash([6,4]);
     ctx.beginPath();
     ctx.moveTo(px(xMin),py(f(a)+tanSlope*(xMin-a)));
     ctx.lineTo(px(xMax),py(f(a)+tanSlope*(xMax-a)));
     ctx.stroke();ctx.setLineDash([]);
     // secant line
     const alpha=Math.min(1,Math.pow(h,0.15)); // fades as h→0
-    ctx.strokeStyle=`rgba(109,135,165,${0.3+0.7*alpha})`;ctx.lineWidth=2;
+    ctx.strokeStyle=`rgba(28,28,28,${0.3+0.7*alpha})`;ctx.lineWidth=2;
     ctx.beginPath();
     ctx.moveTo(px(xMin),py(f(a)+slope*(xMin-a)));
     ctx.lineTo(px(xMax),py(f(a)+slope*(xMax-a)));
@@ -340,12 +391,12 @@ function mountSecant(){
     // points
     [[a,f(a)],[a+h,f(a+h)]].forEach(([x,y],i)=>{
       ctx.beginPath();ctx.arc(px(x),py(y),i===0?5:4,0,Math.PI*2);
-      ctx.fillStyle=i===0?'#1e3954':'#486b92';ctx.fill();
+      ctx.fillStyle=i===0?'#1c1c1c':'#1c1c1c';ctx.fill();
     });
     // labels
-    ctx.fillStyle='#52606b';ctx.font='11px system-ui';
+    ctx.fillStyle='#555555';ctx.font='11px system-ui';
     ctx.fillText('f(x) = x²',px(2.3),py(5.2));
-    ctx.fillStyle='#c9b99a';ctx.fillText('tangent',px(0.1),py(0.6));
+    ctx.fillStyle='#6a6a6a';ctx.fillText('tangent',px(0.1),py(0.6));
   }
   draw();
   slider.addEventListener('input',draw);
@@ -354,10 +405,9 @@ function mountSecant(){
 function mountDiffusion(){
   const canvas=document.getElementById('diffusion-canvas');
   if(!canvas)return;
-  const ctx=canvas.getContext('2d');
+  const {ctx,W,H}=crisp(canvas);
   const leftEl=document.getElementById('diff-left');
   const rightEl=document.getElementById('diff-right');
-  const W=canvas.width,H=canvas.height;
   const R=5,MID=W/2;
   let particles=[];
   function init(){
@@ -385,19 +435,19 @@ function mountDiffusion(){
   function draw(){
     ctx.clearRect(0,0,W,H);
     // halves
-    ctx.fillStyle='#f0ede8';ctx.fillRect(0,0,MID,H);
-    ctx.fillStyle='#eaf1f8';ctx.fillRect(MID,0,MID,H);
+    ctx.fillStyle='#f3f3f2';ctx.fillRect(0,0,MID,H);
+    ctx.fillStyle='#fafafa';ctx.fillRect(MID,0,MID,H);
     // membrane
-    ctx.strokeStyle='#8898a8';ctx.lineWidth=2;ctx.setLineDash([6,4]);
+    ctx.strokeStyle='#8e8e8e';ctx.lineWidth=2;ctx.setLineDash([6,4]);
     ctx.beginPath();ctx.moveTo(MID,0);ctx.lineTo(MID,H);ctx.stroke();ctx.setLineDash([]);
     // labels
-    ctx.fillStyle='#52606b';ctx.font='11px system-ui';
+    ctx.fillStyle='#555555';ctx.font='11px system-ui';
     ctx.fillText('High concentration',10,16);
     ctx.fillText('Low concentration',MID+8,16);
     // particles
     for(const p of particles){
       ctx.beginPath();ctx.arc(p.x,p.y,R,0,Math.PI*2);
-      ctx.fillStyle=p.side==='L'?'#d44f70':'#486b92';ctx.fill();
+      ctx.fillStyle=p.side==='L'?'#1c1c1c':'#a3a3a3';ctx.fill();
     }
     const L=particles.filter(p=>p.side==='L').length;
     const Rn=particles.length-L;
@@ -410,11 +460,10 @@ function mountDiffusion(){
 function mountSpeedometer(){
   const canvas=document.getElementById('speed-canvas');
   if(!canvas)return;
-  const ctx=canvas.getContext('2d');
+  const {ctx,W,H}=crisp(canvas);
   const slider=document.getElementById('speed-t');
   const tValEl=document.getElementById('speed-t-val');
   const speedEl=document.getElementById('speed-val');
-  const W=canvas.width,H=canvas.height;
   function f(t){return t*t;}
   function draw(){
     const t=slider.value/10; // 1.0–3.0
@@ -426,24 +475,24 @@ function mountSpeedometer(){
     function px(x){return (x-tMin)/(tMax-tMin)*W;}
     function py(y){return H-(y-yMin)/(yMax-yMin)*H;}
     // grid
-    ctx.strokeStyle='#e8e5e0';ctx.lineWidth=1;
+    ctx.strokeStyle='#eeeeee';ctx.lineWidth=1;
     for(let gt=0;gt<=3;gt++){ctx.beginPath();ctx.moveTo(px(gt),0);ctx.lineTo(px(gt),H);ctx.stroke();}
     for(let gy=0;gy<=10;gy+=2){ctx.beginPath();ctx.moveTo(0,py(gy));ctx.lineTo(W,py(gy));ctx.stroke();}
     // axes
-    ctx.strokeStyle='#aaa';ctx.lineWidth=1.5;
+    ctx.strokeStyle='#b4b4b4';ctx.lineWidth=1.5;
     ctx.beginPath();ctx.moveTo(px(0),0);ctx.lineTo(px(0),H);ctx.stroke();
     ctx.beginPath();ctx.moveTo(0,py(0));ctx.lineTo(W,py(0));ctx.stroke();
     // axis labels
-    ctx.fillStyle='#888';ctx.font='10px system-ui';
+    ctx.fillStyle='#6a6a6a';ctx.font='10px system-ui';
     ctx.fillText('t (s)',px(3.3),py(0.4));
     ctx.fillText('position (m)',px(0.05),14);
     // curve
-    ctx.strokeStyle='#6b7280';ctx.lineWidth=2;
+    ctx.strokeStyle='#a3a3a3';ctx.lineWidth=2;
     ctx.beginPath();
     for(let i=0;i<=200;i++){const x=tMin+i*(tMax-tMin)/200;if(i===0)ctx.moveTo(px(x),py(f(x)));else ctx.lineTo(px(x),py(f(x)));}
     ctx.stroke();
     // tangent at t
-    ctx.strokeStyle='#486b92';ctx.lineWidth=2;
+    ctx.strokeStyle='#1c1c1c';ctx.lineWidth=2;
     const ext=1.2;
     ctx.beginPath();
     ctx.moveTo(px(t-ext),py(f(t)+deriv*(t-ext-t)));
@@ -451,16 +500,16 @@ function mountSpeedometer(){
     ctx.stroke();
     // current point
     ctx.beginPath();ctx.arc(px(t),py(f(t)),5,0,Math.PI*2);
-    ctx.fillStyle='#1e3954';ctx.fill();
+    ctx.fillStyle='#1c1c1c';ctx.fill();
     // speedometer arc
     const cx=W-52,cy=H-45,rad=32;
-    ctx.strokeStyle='#ddd';ctx.lineWidth=4;
+    ctx.strokeStyle='#dededd';ctx.lineWidth=4;
     ctx.beginPath();ctx.arc(cx,cy,rad,Math.PI,2*Math.PI);ctx.stroke();
     const maxSpeed=7;
     const angle=Math.PI+Math.min(deriv/maxSpeed,1)*Math.PI;
-    ctx.strokeStyle='#d44f70';ctx.lineWidth=3;
+    ctx.strokeStyle='#1c1c1c';ctx.lineWidth=3;
     ctx.beginPath();ctx.moveTo(cx,cy);ctx.lineTo(cx+rad*0.85*Math.cos(angle),cy+rad*0.85*Math.sin(angle));ctx.stroke();
-    ctx.fillStyle='#52606b';ctx.font='10px system-ui';
+    ctx.fillStyle='#555555';ctx.font='10px system-ui';
     ctx.fillText('speed',cx-13,cy+12);
   }
   draw();
@@ -470,11 +519,10 @@ function mountSpeedometer(){
 function mountODC(){
   const canvas=document.getElementById('odc-canvas');
   if(!canvas)return;
-  const ctx=canvas.getContext('2d');
+  const {ctx,W,H}=crisp(canvas);
   const slider=document.getElementById('odc-po2');
   const po2El=document.getElementById('odc-po2-val');
   const satEl=document.getElementById('odc-sat');
-  const W=canvas.width,H=canvas.height;
   // Hill equation approximation: S = pO2^n / (p50^n + pO2^n), n=2.7, p50=27
   const n=2.7,p50=27;
   function sat(p){return p<=0?0:Math.pow(p,n)/(Math.pow(p50,n)+Math.pow(p,n))*100;}
@@ -488,23 +536,23 @@ function mountODC(){
     function px(x){return (x-xMin)/(xMax-xMin)*W;}
     function py(y){return H-(y-yMin)/(yMax-yMin)*H;}
     // grid
-    ctx.strokeStyle='#e8e5e0';ctx.lineWidth=1;
+    ctx.strokeStyle='#eeeeee';ctx.lineWidth=1;
     for(let gx=0;gx<=150;gx+=30){ctx.beginPath();ctx.moveTo(px(gx),0);ctx.lineTo(px(gx),H);ctx.stroke();}
     for(let gy=0;gy<=100;gy+=20){ctx.beginPath();ctx.moveTo(0,py(gy));ctx.lineTo(W,py(gy));ctx.stroke();}
     // axes
-    ctx.strokeStyle='#aaa';ctx.lineWidth=1.5;
+    ctx.strokeStyle='#b4b4b4';ctx.lineWidth=1.5;
     ctx.beginPath();ctx.moveTo(px(0),0);ctx.lineTo(px(0),H);ctx.stroke();
     ctx.beginPath();ctx.moveTo(0,py(0));ctx.lineTo(W,py(0));ctx.stroke();
-    ctx.fillStyle='#888';ctx.font='10px system-ui';
+    ctx.fillStyle='#6a6a6a';ctx.font='10px system-ui';
     ctx.fillText('pO₂ (mmHg)',px(118),py(2));
     ctx.fillText('Saturation %',px(1),13);
     // S-curve
-    ctx.strokeStyle='#d44f70';ctx.lineWidth=2.5;
+    ctx.strokeStyle='#1c1c1c';ctx.lineWidth=2.5;
     ctx.beginPath();
     for(let i=0;i<=300;i++){const p=i*xMax/300;const y=sat(p);if(i===0)ctx.moveTo(px(p),py(y));else ctx.lineTo(px(p),py(y));}
     ctx.stroke();
     // reference lines: venous (40) and alveolar (100)
-    [[40,'#486b92','venous ~40'],[100,'#c9b99a','alveoli ~100']].forEach(([ref,col,lbl])=>{
+    [[40,'#6a6a6a','venous ~40'],[100,'#6a6a6a','alveoli ~100']].forEach(([ref,col,lbl])=>{
       ctx.strokeStyle=col;ctx.lineWidth=1;ctx.setLineDash([4,3]);
       ctx.beginPath();ctx.moveTo(px(ref),py(0));ctx.lineTo(px(ref),py(sat(ref)));ctx.stroke();
       ctx.beginPath();ctx.moveTo(px(0),py(sat(ref)));ctx.lineTo(px(ref),py(sat(ref)));ctx.stroke();
@@ -514,9 +562,9 @@ function mountODC(){
     // current point
     const sx=sat(po2);
     ctx.beginPath();ctx.arc(px(po2),py(sx),5,0,Math.PI*2);
-    ctx.fillStyle='#1e3954';ctx.fill();
+    ctx.fillStyle='#1c1c1c';ctx.fill();
     // drop lines for current point
-    ctx.strokeStyle='#1e395488';ctx.lineWidth=1;ctx.setLineDash([3,3]);
+    ctx.strokeStyle='#1c1c1c66';ctx.lineWidth=1;ctx.setLineDash([3,3]);
     ctx.beginPath();ctx.moveTo(px(po2),py(sx));ctx.lineTo(px(po2),py(0));ctx.stroke();
     ctx.beginPath();ctx.moveTo(px(po2),py(sx));ctx.lineTo(px(0),py(sx));ctx.stroke();
     ctx.setLineDash([]);

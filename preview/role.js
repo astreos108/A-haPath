@@ -11,26 +11,27 @@
     const style = document.createElement('style');
     style.textContent = `
       .awaiting-role body > :not(.role-entry){display:none!important}
-      .role-entry{position:fixed;inset:0;z-index:1000;overflow:auto;background:#f4f8f8;color:#102b3a;font:16px/1.45 -apple-system,BlinkMacSystemFont,sans-serif}
-      .role-entry main{box-sizing:border-box;width:min(460px,94%);margin:clamp(18px,9vh,140px) auto;padding:clamp(18px,5vw,36px);background:white;border:1px solid #d6e2e5;border-radius:20px;box-shadow:0 16px 45px #102b3a0d}
-      .role-entry header{color:#075e54;font-weight:700;display:flex;align-items:center;gap:9px}
-      .role-entry h1{font-size:42px;letter-spacing:-.055em;line-height:1.05;margin:23px 0 12px;text-wrap:balance}
-      .role-entry label{display:block;font-size:14px;margin:18px 0 5px}
-      .role-entry input,.role-entry button{width:100%;box-sizing:border-box;padding:13px;font:inherit;border:1px solid #999;border-radius:8px;background:white}
-      .role-entry button{background:#103848;color:white;cursor:pointer;margin:20px 0 5px}
-      .role-entry footer{border-top:1px solid #bbb;margin-top:24px;padding-top:16px;font-size:14px}
-      .role-entry a{color:#075e54}
-      .role-entry button:hover{background:#095f59}
-      .role-entry summary{cursor:pointer;color:#305263;font-size:14px;margin-top:16px}
-      .role-entry footer{border-color:#d8e2e3;color:#44616d}
-      .role-entry :focus-visible{outline:3px solid #16796e;outline-offset:3px}
-      .role-entry .demo{border:none;background:#0a645b;margin-top:10px;font-weight:600}
-      .role-entry .intro{color:#45616e}
+      .role-entry{position:fixed;inset:0;z-index:1000;overflow:auto;background:#f5f5f4;color:#3d3d3d;font:17px/1.7 -apple-system,BlinkMacSystemFont,Inter,"Segoe UI",sans-serif;-webkit-font-smoothing:antialiased}
+      .role-entry main{box-sizing:border-box;width:min(420px,calc(100% - 48px));max-width:none;margin:0 auto;padding:clamp(72px,24vh,240px) 0 40px}
+      .role-entry header{font-size:20px;line-height:1.35;font-weight:600;letter-spacing:-.012em}
+      .role-entry h1{font-size:27px;line-height:1.22;font-weight:700;letter-spacing:-.022em;margin:12px 0 26px}
+      .role-entry p{margin:0 0 26px}
+      .role-entry button{width:100%;border:0;border-radius:24px;padding:13px 20px;background:#1c1c1c;color:#fff;font:500 15px/1.4 inherit;font-family:inherit;cursor:pointer}
+      .role-entry button:hover{background:#000}
+      .role-entry label{display:block;font-size:14px;margin:14px 0 5px}
+      .role-entry input{width:100%;box-sizing:border-box;border:0;border-radius:14px;padding:12px 15px;margin:0 0 4px;background:#fff;box-shadow:0 0 0 1px #0000000f;font:inherit;font-size:15px}
+      .role-entry form button{margin:14px 0}
+      .role-entry details{margin-top:22px;font-size:14px}
+      .role-entry summary{cursor:pointer;color:#6a6a6a}
+      .role-entry footer{margin-top:44px;font-size:14px;color:#6a6a6a}
+      .role-entry footer p{margin:2px 0}
+      .role-entry a{color:#1c1c1c;text-underline-offset:3px}
+      .role-entry :focus-visible{outline:2px solid #1c1c1c;outline-offset:2px}
     `;
     document.head.append(style);
     const entry = document.createElement('div');
     entry.className = 'role-entry';
-    entry.innerHTML = `<main><header><svg aria-hidden="true" width="30" height="30" viewBox="0 0 30 30"><path d="M4 22Q6 6 24 8M4 22Q18 26 23 19" fill="none" stroke="currentColor" stroke-width="2"/><circle cx="4" cy="22" r="4" fill="#de6d3c"/><circle cx="24" cy="8" r="4" fill="#0a8075"/><circle cx="23" cy="19" r="4" fill="#7954c5"/></svg>A-haPath</header><h1>${professor ? 'Professor studio' : 'Student library'}</h1><p class="intro">${professor?'Review sample learning paths and draft a concept.':'Choose a concept on the floating map or follow a question into the next idea.'}</p><button class="demo" type="button">${professor?'Open professor demo':location.hash==='#xray'?'Explore the beating heart':'Explore the student demo'}</button><details><summary>Use demo credentials</summary><form><label for="demo-user">Username</label><input id="demo-user" autocomplete="username" required><label for="demo-pass">Password</label><input id="demo-pass" type="password" autocomplete="current-password" required><button>Sign in</button><div role="status" aria-live="polite"></div></form><p>Demo username <b>${user[role]}</b> · password <b>${passwords[role]}</b></p></details><footer>Local demo roles are for navigation only.<p><a href="${professor ? '/' : '/classroom.html'}">${professor ? 'Student sign-in' : 'Professor sign-in'} →</a></p></footer></main>`;
+    entry.innerHTML = `<main><header>A-haPath</header><h1>${professor ? 'Professor studio' : 'Student library'}</h1><p class="intro">${professor?'Review sample learning paths and draft a concept.':'Choose a concept on the map, or follow a question into the next idea.'}</p><button class="demo" type="button">${professor?'Open professor demo':location.hash==='#xray'?'Explore the beating heart':'Explore the student demo'}</button><details><summary>Use demo credentials</summary><form><label for="demo-user">Username</label><input id="demo-user" autocomplete="username" required><label for="demo-pass">Password</label><input id="demo-pass" type="password" autocomplete="current-password" required><button>Sign in</button><div role="status" aria-live="polite"></div></form><p>Demo username <b>${user[role]}</b> · password <b>${passwords[role]}</b></p></details><footer>Local demo roles are for navigation only.<p><a href="${professor ? '/' : '/classroom.html'}">${professor ? 'Student sign-in' : 'Professor sign-in'} →</a></p></footer></main>`;
     document.body.append(entry);
     entry.querySelector('.demo').onclick=()=>{
       entry.querySelector('#demo-user').value=user[role];

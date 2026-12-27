@@ -1,32 +1,33 @@
 .heart-dialog {
   padding: 0;
   border: 0;
-  background: #0e202c;
-  color: #eff7f9;
+  background: #fff;
+  color: #3d3d3d;
   width: min(1220px, 96vw);
   max-width: 96vw;
   max-height: 96dvh;
   border-radius: 20px;
   overscroll-behavior: contain;
-  box-shadow: 0 28px 100px #00141e66;
+  box-shadow: 0 0 0 1px #0000000d, 0 28px 100px #0003;
 }
 .heart-dialog::backdrop {
-  background: #02131cb8;
+  background: #f5f5f4d9;
   backdrop-filter: blur(7px);
 }
 .heart-study {
-  --aqua: #85e4d4;
-  --mist: #b7ced8;
-  --border: #314955;
+  --aqua: #1c1c1c;
+  --mist: #6a6a6a;
+  --border: #e3e3e2;
   container-type: inline-size;
-  background: #0e202c;
-  color: #f4f9fc;
-  font: 14px/1.45 system-ui;
+  background: #fff;
+  color: #3d3d3d;
+  font: 14px/1.45 -apple-system, BlinkMacSystemFont, Inter, sans-serif;
   letter-spacing: normal;
-  padding: 16px;
-  border-radius: 17px;
-  margin: 22px 0;
-  color-scheme: dark;
+  padding: 20px;
+  border-radius: 20px;
+  margin: 6px 0 36px;
+  box-shadow: 0 0 0 1px #0000000a, 0 6px 20px #0000000d;
+  color-scheme: light;
 }
 .heart-dialog .heart-study {
   margin: 0;
@@ -52,28 +53,27 @@
 }
 .heart-study header strong {
   font:
-    550 clamp(21px, 2.6cqw, 32px)/1.12 "Avenir Next",
-    system-ui;
+    550 clamp(21px, 2.6cqw, 32px)/1.12 -apple-system, BlinkMacSystemFont, Inter, sans-serif;
   letter-spacing: -0.035em;
 }
 .heart-study :is(button, select) {
-  font: 550 13px/1.2 system-ui;
-  color: #e1eef2;
-  border: 1px solid var(--border);
-  background: #162e3b;
+  font: 550 13px/1.2 -apple-system, BlinkMacSystemFont, Inter, sans-serif;
+  color: #1c1c1c;
+  border: 0;
+  background: #f0f0ef;
   padding: 9px 11px;
   min-height: 36px;
-  border-radius: 8px;
+  border-radius: 18px;
   cursor: pointer;
   touch-action: manipulation;
 }
 .heart-study button:hover,
 .heart-study select:hover {
-  background: #254652;
-  color: white;
+  background: #dededd;
+  color: #000;
 }
 .heart-study :is(button, select, input, summary, canvas, a):focus-visible {
-  outline: 3px solid #ffb47e;
+  outline: 3px solid #1c1c1c;
   outline-offset: 2px;
 }
 .heart-study .pair {
@@ -88,36 +88,36 @@
   display: flex;
   flex-direction: column;
   justify-content: space-between;
-  background: #091923;
-  border-radius: 13px;
+  background: #f5f5f4;
+  border-radius: 16px;
   padding: 10px;
 }
 .heart-study .layers {
   gap: 3px;
-  background: #142d3a;
+  background: #e6e6e5;
   padding: 3px;
-  border-radius: 9px;
+  border-radius: 20px;
 }
 .heart-study .layers button {
   flex: 1;
   min-width: 0;
   border: 0;
   background: none;
-  color: #bfd3df;
+  color: #6a6a6a;
   padding: 7px 3px;
 }
 .heart-study .layers button:hover {
-  color: white;
-  background: #254652;
+  color: #1c1c1c;
+  background: #dededd;
 }
 .heart-study .layers button[aria-pressed="true"],
 .heart-study .play {
   background: var(--aqua);
-  color: #072e31;
+  color: #fff;
 }
 .heart-study .play:hover {
-  background: #b5f9e6;
-  color: #081f27;
+  background: #000;
+  color: #fff;
 }
 .heart-study canvas {
   width: 100%;
@@ -135,7 +135,7 @@
 }
 .heart-study .model-tools {
   gap: 5px;
-  border-top: 1px solid #253a46;
+  border-top: 1px solid #e3e3e2;
   padding-top: 8px;
 }
 .heart-study .model-tools span {
@@ -190,13 +190,13 @@
   content: "";
   display: inline-block;
   border-radius: 50%;
-  background: #ff775e;
+  background: #fff;
   width: 9px;
   height: 9px;
   margin-right: 6px;
 }
 .heart-study .key span + span:before {
-  background: #56bce4;
+  background: #3c3c3c;
 }
 .heart-study .loop {
   display: flex;
@@ -212,10 +212,9 @@
 }
 .heart-study .readings strong {
   display: block;
-  color: white;
+  color: #1c1c1c;
   font:
-    550 clamp(19px, 2.8cqw, 34px)/1.25 "Avenir Next",
-    system-ui;
+    550 clamp(19px, 2.8cqw, 34px)/1.25 -apple-system, BlinkMacSystemFont, Inter, sans-serif;
   letter-spacing: -0.035em;
   font-variant-numeric: tabular-nums;
 }
@@ -223,14 +222,14 @@
   display: block;
   width: 100%;
   height: clamp(200px, 32cqw, 37dvh);
-  fill: #c6dbe3;
-  font: 12px system-ui;
+  fill: #6a6a6a;
+  font: 12px -apple-system, BlinkMacSystemFont, Inter, sans-serif;
   touch-action: none;
   cursor: crosshair;
   user-select: none;
 }
 .heart-study .active text {
-  fill: #ffb075;
+  fill: #1c1c1c;
 }
 .heart-study .hint {
   text-align: center;
@@ -269,22 +268,22 @@
   color: var(--mist);
 }
 .heart-study .milestones button:hover {
-  background: #1d3846;
+  background: #f3f3f2;
 }
 .heart-study .milestones button[aria-pressed="true"] {
-  border-color: #ffb075;
-  background: #253641;
-  color: white;
+  border-color: #1c1c1c;
+  background: #ebebea;
+  color: #1c1c1c;
 }
 .heart-study .milestones span {
   font-weight: 700;
-  color: #93e6da;
+  color: #1c1c1c;
 }
 .heart-study .milestones button[aria-pressed="true"] span {
-  color: #ffb075;
+  color: #1c1c1c;
 }
 .heart-study em {
-  font: 500 12px/1.3 system-ui;
+  font: 500 12px/1.3 -apple-system, BlinkMacSystemFont, Inter, sans-serif;
 }
 .heart-study .explain {
   display: grid;
@@ -295,7 +294,7 @@
   border-bottom: 1px solid var(--border);
 }
 .heart-study .explain b {
-  font: 600 18px/1.25 system-ui;
+  font: 600 18px/1.25 -apple-system, BlinkMacSystemFont, Inter, sans-serif;
   letter-spacing: -0.02em;
 }
 .heart-study .valves {
@@ -305,16 +304,16 @@
 }
 .heart-study .mechanism {
   max-width: 66ch;
-  color: #dfecf3;
+  color: #3d3d3d;
   font-size: 15px;
 }
 .heart-study details {
   margin: 10px 0;
 }
 .heart-study details p {
-  font: 15px/1.55 system-ui;
+  font: 15px/1.55 -apple-system, BlinkMacSystemFont, Inter, sans-serif;
   max-width: 72ch;
-  color: #e3eef4;
+  color: #3d3d3d;
 }
 .heart-study summary,
 .heart-study a {
@@ -420,8 +419,8 @@
 @container (max-width:780px) {
   .heart-study .current-phase {
     display: block;
-    font: 550 13px/1.3 system-ui;
-    color: #85e4d4;
+    font: 550 13px/1.3 -apple-system, BlinkMacSystemFont, Inter, sans-serif;
+    color: #1c1c1c;
     letter-spacing: 0;
     margin-top: 4px;
   }
@@ -433,5 +432,41 @@
   }
   .heart-study .expand {
     flex-shrink: 0;
+  }
+}
+
+/* X-ray keeps a black field: the translucent walls are drawn as light on dark. */
+.heart-study .viewer.xray {
+  background: #161616;
+  --mist: #b5b5b4;
+  --border: #3a3a3a;
+}
+.heart-study .viewer.xray :is(.section-tools, .model-tools) {
+  color: #ededec;
+  border-color: #3a3a3a;
+}
+.heart-study .viewer.xray :is(.cut-row select, .model-tools button) {
+  background: #2c2c2c;
+  color: #ededec;
+}
+.heart-study .viewer.xray .layers {
+  background: #2c2c2c;
+}
+.heart-study .viewer.xray .layers button {
+  color: #b5b5b4;
+}
+.heart-study .viewer.xray .layers button[aria-pressed="true"] {
+  background: #fff;
+  color: #1c1c1c;
+}
+.heart-study .viewer.xray input {
+  accent-color: #fff;
+}
+.heart-study .key span:before {
+  box-shadow: 0 0 0 1px #8c8c8c;
+}
+@media (min-width: 1000px) {
+  .reader .heart-study {
+    margin-inline: -90px;
   }
 }

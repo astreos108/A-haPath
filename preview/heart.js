@@ -19,14 +19,14 @@ function plot() {
   ];
   return `<svg viewBox="0 0 326 264" role="img" aria-label="Left ventricular pressure against volume. Choose a phase below or drag along the loop.">
  <text x="12" y="15">LV pressure (mmHg)</text>
- ${[0, 40, 80, 120].map((p) => `<path d="M44 ${y(p)}H300" stroke="#304858"/><text text-anchor="end" x="34" y="${y(p) + 4}">${p}</text>`).join("")}
- ${[50, 80, 100, 120].map((v) => `<path d="M${x(v)} 30V220" stroke="#2a404e"/><text text-anchor="middle" x="${x(v)}" y="237">${v}</text>`).join("")}
- <path d="M44 30V220H300" fill="none" stroke="#79939f"/>
+ ${[0, 40, 80, 120].map((p) => `<path d="M44 ${y(p)}H300" stroke="#e9e9e8"/><text text-anchor="end" x="34" y="${y(p) + 4}">${p}</text>`).join("")}
+ ${[50, 80, 100, 120].map((v) => `<path d="M${x(v)} 30V220" stroke="#e9e9e8"/><text text-anchor="middle" x="${x(v)}" y="237">${v}</text>`).join("")}
+ <path d="M44 30V220H300" fill="none" stroke="#9a9a99"/>
  <text x="110" y="258">LV volume (mL)</text>
- <path d="M${trace.join(" L")}Z" stroke="#68dac8" stroke-width="2.5" fill="#68dac80b"/>
- <path class="guides" stroke="#f6b072" stroke-dasharray="3 3" fill="none"/>
- ${stages.map(([ms, l], i) => `<g class="landmark" transform="translate(${trace[ms]})"><circle r="3.5" fill="#a4ede4"/><text text-anchor="middle" x="${offsets[i][0]}" y="${offsets[i][1]}" font-weight="700">${l}</text></g>`).join("")}
- <g class="pv-dot"><circle r="11" fill="#ffad6935"/><circle r="5" fill="#ffac64" stroke="white" stroke-width="1.5"/></g></svg>`;
+ <path d="M${trace.join(" L")}Z" stroke="#1c1c1c" stroke-width="2" fill="#0000000a"/>
+ <path class="guides" stroke="#6a6a6a" stroke-dasharray="3 3" fill="none"/>
+ ${stages.map(([ms, l], i) => `<g class="landmark" transform="translate(${trace[ms]})"><circle r="3.5" fill="#fff" stroke="#1c1c1c" stroke-width="1.4"/><text text-anchor="middle" x="${offsets[i][0]}" y="${offsets[i][1]}" font-weight="700">${l}</text></g>`).join("")}
+ <g class="pv-dot"><circle r="11" fill="#0000001c"/><circle r="5.5" fill="#1c1c1c" stroke="white" stroke-width="1.5"/></g></svg>`;
 }
 export function mountHeart(host) {
   const controller = new AbortController(),
