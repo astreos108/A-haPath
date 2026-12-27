@@ -87,3 +87,11 @@ Verification: type check, 103 tests and the static build passed. Chromium exerci
 At Prasanjit's request, Claude Code split the professor studio into Students, Questions and Build, removed the duplicate chapter map and the per-concept step numbers, and hid optional fields until they apply. Starting a new draft now asks before discarding one. Across the app it removed hints, captions and explanatory lines. In a concept, the plain-language callout opens from its underlined sentence, and goals, sources and facts are collapsed below the next questions. "Draft" remains on unreviewed content, and the model credit stays on the heart.
 
 Verification: type check, 103 tests and the static build passed. Chromium exercised the reader, studio and lab.
+
+## Claude Code — cardiovascular learning loop (2026-12-27)
+
+Claude Code moved the prediction lab's five questions into the cardiovascular concept pages and wrote four more predictions, plus a fresh case and a spare for each of the nine concepts. The explanation appears once the prediction is answered or skipped. Each question takes one answer and a reason. The map now separates read from understood, which needs a correct fresh case. Professor studio gained a Cardiovascular subject and lists each answer with the student's reasoning. The Loop lab menu link and the concept pages' Prediction lab link were removed; `/lab.html` still works and keeps its own separate records. All 27 questions carry `reviewStatus: "pending"` and are labeled Draft.
+
+New: `src/fixtures/cardiovascular-checks.ts`, `src/workflows/answer-check.ts`, `src/projections/understanding.ts`, `preview/checks.js`, `tests/checks.test.ts`.
+
+Verification: type check, 109 tests and the static build passed. Chromium answered all nine concepts on the static build and the local server, and checked the reader, map and studio at 1440px and 390px.

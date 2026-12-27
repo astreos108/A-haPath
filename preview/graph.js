@@ -55,7 +55,7 @@ export function createGraph(canvas, labels, onChoose, onBackground) {
   legend.innerHTML='<div class="view-switch" role="group" aria-label="Map view"><button type="button" aria-pressed="true">Concept map</button><button type="button" aria-pressed="false">Your path</button></div><span class="map-caption"></span>';
   const caption=legend.querySelector('.map-caption');
   const [conceptButton,pathButton]=legend.querySelectorAll('button');
-  let pathMode=false;
+  let pathMode=false,hasChecks=false;
   function setView(showPath){
     pathMode=showPath;
     stage.classList.toggle('path-view',showPath);
@@ -65,7 +65,7 @@ export function createGraph(canvas, labels, onChoose, onBackground) {
     travel.style.display=showPath?'':'none';
     caption.replaceChildren();
     if(showPath)caption.textContent=route.length?'':'Nothing opened yet';
-    else for(const [state,text] of [['','Not opened'],['is-visited','Explored'],['is-visited is-current','You are here']]){
+    else for(const [state,text] of [['','Not opened'],['is-visited','Read'],...(hasChecks?[['is-visited is-understood','Understood']]:[]),['is-current','You are here']]){
       const key=document.createElement('i');key.className='map-key '+state;caption.append(key,text);
     }
     render();
@@ -215,7 +215,7 @@ export function createGraph(canvas, labels, onChoose, onBackground) {
   function load(book) {
     labels.replaceChildren(); wires.replaceChildren();
     travel.replaceChildren();transitions=[];
-    pathMode=false;nodes = []; links = []; route = []; byId = new Map();
+    pathMode=false;hasChecks=Boolean(book.checks?.length);nodes = []; links = []; route = []; byId = new Map();
     yaw = 0.24; pitch = 0.11; zoom = 1;
 
     const levels = buildLevels(book.concepts);
@@ -330,7 +330,7 @@ export function createGraph(canvas, labels, onChoose, onBackground) {
     load,
     fit,
 
-    select(id, steps) {
+    select(id, steps, progress) {
       selected=id;route=steps;
       const discoveries=new Map(), arrivals=[];
       route.forEach(({conceptId},i)=>{
@@ -355,6 +355,9 @@ export function createGraph(canvas, labels, onChoose, onBackground) {
       const visited = new Set(route.map(s => s.conceptId));
       nodes.forEach(n => {
         n.el.classList.toggle('visited', visited.has(n.id));
+        const understood = progress.get(n.id) === 'understood';
+        n.el.classList.toggle('understood', understood);
+        n.el.setAttribute('aria-label', n.concept.title + (understood ? ', understood' : visited.has(n.id) ? ', read' : ', not opened'));
         // current = the concept currently being read (may not be visited yet on first open)
         n.el.classList.toggle('current', n.id === selected);
       });

@@ -2,6 +2,8 @@
    A-haPath · Professor studio  –  classroom.js
    ─────────────────────────────────────────────────────────────── */
 
+import {projectUnderstanding} from './projections/understanding.js';
+
 const $ = selector => document.querySelector(selector);
 
 // ── Storage keys ──────────────────────────────────────────────────
@@ -149,22 +151,34 @@ function saveDraft() {
   localStorage.setItem(DRAFT_KEY, JSON.stringify(draft));
 }
 
-// ── Real journey from student client ──────────────────────────────
-// Returns array of conceptIds visited by the real browser user for bookId,
-// or [] if not present.
-function realJourneyIds(bookId) {
+// ── Work done in this browser's student reader ─────────────────────
+// The local server keeps it per session; the static site keeps it in this browser.
+let live = { notes: [], journeys: {} };
+async function readLive() {
   try {
-    const saved = JSON.parse(localStorage.getItem(JOURNEY_KEY));
-    if (!saved || !saved.journeys) return [];
-    const steps = saved.journeys[bookId];
-    if (!Array.isArray(steps)) return [];
-    return steps.map(s => s.conceptId).filter(Boolean);
-  } catch { return []; }
+    const saved = window.__AHA_STATIC__
+      ? JSON.parse(localStorage.getItem(JOURNEY_KEY))
+      : await (await fetch('/api/state')).json();
+    if (saved?.journeys) live = saved;
+  } catch {}
+}
+function livePerson(book) {
+  const known    = new Set(book.concepts.map(c => c.id));
+  const visits   = (live.journeys[book.id] ?? []).map(s => s.conceptId).filter(id => known.has(id));
+  if (!visits.length) return null;
+  const progress = projectUnderstanding(book, live);
+  return {
+    name: 'This browser',
+    explored: { [subject]: [...new Set(visits)] },
+    demonstrated: { [subject]: [...progress].filter(([, state]) => state === 'understood').map(([id]) => id) },
+    traversal: { [subject]: visits },
+    answers: (live.answers ?? []).filter(a => a.bookId === book.id)
+  };
 }
 
 // ── Layout helpers ─────────────────────────────────────────────────
 function currentBook() {
-  return books.find(b => b.id.startsWith(subject === 'biology' ? 'bio' : 'math'));
+  return books.find(b => b.id.startsWith({ biology: 'bio', mathematics: 'math', cardiovascular: 'cv' }[subject]));
 }
 
 /** Assign depth level to each concept (0 = root) */
@@ -188,7 +202,7 @@ function levels(concepts) {
     .map(lvl => concepts.filter(c => depths.get(c.id) === lvl));
 }
 
-const STATE_NAMES = { demonstrated: 'Demonstrated', explored: 'Explored', ready: 'Not started', locked: 'Not started' };
+const STATE_NAMES = { demonstrated: 'Understood', explored: 'Read', ready: 'Not started', locked: 'Not started' };
 
 // ── Tree renderer ──────────────────────────────────────────────────
 /**
@@ -277,18 +291,20 @@ function sampleStateFn(person) {
 function renderStudents() {
   const book    = currentBook();
   const people  = SAMPLES.filter(p => p.subject.includes(subject));
-  const realIds = realJourneyIds(book.id).filter(id => book.concepts.some(c => c.id === id));
-  if (realIds.length) people.unshift({name:'This browser',live:true,explored:{[subject]:[...new Set(realIds)]},demonstrated:{},traversal:{[subject]:realIds}});
-  const person  = people.find(p => p.name === selected) ?? people[0];
-  selected = person.name;
   const titleOf = id => book.concepts.find(c => c.id === id)?.title;
+  $('#roster-label').hidden = !people.length;
+  const real    = livePerson(book);
+  if (real) people.unshift(real);
+  const person  = people.find(p => p.name === selected) ?? people[0] ??
+    { name: 'No students yet', explored: {}, demonstrated: {}, traversal: {} };
+  if (people.length) selected = person.name;
 
   $('#student-list').replaceChildren(...people.map(entry => {
     const explored = entry.explored[subject]?.length ?? 0;
     const btn = document.createElement('button');
     btn.type = 'button';
     btn.setAttribute('aria-pressed', String(entry === person));
-    btn.setAttribute('aria-label', `${entry.name}, ${explored} of ${book.concepts.length} explored`);
+    btn.setAttribute('aria-label', `${entry.name}, ${explored} of ${book.concepts.length} read`);
     const count = document.createElement('small');
     count.textContent = `${explored}/${book.concepts.length}`;
     btn.append(entry.name, count);
@@ -304,7 +320,10 @@ function renderStudents() {
     const prereqs = (concept.prerequisiteConceptIds ?? []).map(titleOf).filter(Boolean);
     $('#node-detail').textContent = `${concept.title}: ${STATE_NAMES[state].toLowerCase()}.` +
       (prereqs.length ? ` Builds on ${prereqs.join(' and ')}.` : '');
+    renderAnswers(person, titleOf, concept.id);
   });
+  renderAnswers(person, titleOf);
+  $('#visits-section').hidden = !person.traversal[subject]?.length;
 
   $('#visits').replaceChildren(...(person.traversal[subject] ?? []).map(id => {
     const item = document.createElement('li');
@@ -312,6 +331,36 @@ function renderStudents() {
     return item;
   }));
   renderQuestions(book, titleOf);
+}
+
+// Each answer with the student's own reasoning, for one concept or for all of them
+function renderAnswers(person, titleOf, conceptId) {
+  const all   = person.answers ?? [];
+  const shown = conceptId ? all.filter(a => a.conceptId === conceptId) : all;
+  $('#answers-section').hidden = !all.length;
+  $('#all-answers').hidden = !conceptId;
+  $('#all-answers').onclick = () => {
+    for (const node of $('#skill-tree').querySelectorAll('.tree-node')) node.setAttribute('aria-pressed', 'false');
+    $('#node-detail').textContent = '';
+    renderAnswers(person, titleOf);
+  };
+  $('#answers').replaceChildren(...shown.map(answer => {
+    const item    = document.createElement('li');
+    const context = document.createElement('span');
+    const prompt  = document.createElement('p');
+    const choice  = document.createElement('p');
+    const picked  = document.createElement('strong');
+    const reason  = document.createElement('blockquote');
+    context.className   = 'label';
+    context.textContent = `${titleOf(answer.conceptId)} · ${answer.kind === 'fresh' ? 'New case' : 'Prediction'}`;
+    prompt.textContent  = answer.prompt;
+    picked.textContent  = answer.choice;
+    choice.append(picked, answer.correct ? ' ✓' : ` · Correct answer: ${answer.correctChoice}`);
+    reason.textContent  = answer.reason;
+    item.append(context, prompt, choice, reason);
+    return item;
+  }));
+  if (!shown.length) $('#answers').textContent = 'None yet';
 }
 
 // Questions students sent from the reader in this browser
@@ -422,18 +471,13 @@ function renderPreview() {
 }
 
 // ── Event wiring ───────────────────────────────────────────────────
-$('#biology-tab').onclick = () => {
-  subject = 'biology';
-  $('#biology-tab').setAttribute('aria-pressed', 'true');
-  $('#mathematics-tab').setAttribute('aria-pressed', 'false');
+const SUBJECTS = ['biology', 'mathematics', 'cardiovascular'];
+function chooseSubject(next) {
+  subject = next;
+  for (const name of SUBJECTS) $(`#${name}-tab`).setAttribute('aria-pressed', String(name === next));
   renderStudents();
-};
-$('#mathematics-tab').onclick = () => {
-  subject = 'mathematics';
-  $('#biology-tab').setAttribute('aria-pressed', 'false');
-  $('#mathematics-tab').setAttribute('aria-pressed', 'true');
-  renderStudents();
-};
+}
+for (const name of SUBJECTS) $(`#${name}-tab`).onclick = () => chooseSubject(name);
 $('#students-tab').onclick  = () => show('students');
 $('#questions-tab').onclick = () => show('questions');
 $('#build-tab').onclick     = () => show('build');
@@ -523,10 +567,13 @@ try {
   const response = await fetch('/textbooks.json');
   if (!response.ok) throw new Error('Could not load textbooks');
   books = await response.json();
-  renderStudents();
+  await readLive();
+  // Open on real answers when there are any
+  if (live.answers?.length) selected = 'This browser';
+  chooseSubject(live.answers?.length ? 'cardiovascular' : 'biology');
   renderDraft();
 } catch (error) {
   $('#node-detail').textContent = error.message;
 }
 
-window.addEventListener('storage',event=>{if(event.key?.startsWith('ahaPath:professor-question:') && books.length)renderStudents()});
+window.addEventListener('storage',async event=>{if((event.key===JOURNEY_KEY||event.key?.startsWith('ahaPath:professor-question:')) && books.length){await readLive();renderStudents()}});
