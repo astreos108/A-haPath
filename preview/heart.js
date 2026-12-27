@@ -43,18 +43,18 @@ export function mountHeart(host) {
  <div class="cut-row key"><span>Left ventricle</span><span>Right ventricle</span></div>
  </div>
  <div class="model-tools"><span role="status">Loading anatomy…</span><button aria-label="Zoom out">−</button><button aria-label="Zoom in">+</button><button>Reset</button></div></section>
- <section class="loop"><div class="readings"><div>LV volume<strong></strong></div><div>LV pressure<strong></strong></div></div>${plot()}<div class="hint">Drag along the loop to inspect a moment</div></section></div>
+ <section class="loop"><div class="readings"><div>LV volume<strong></strong></div><div>LV pressure<strong></strong></div></div>${plot()}</section></div>
  <div class="transport"><button class="play">Play</button><output class="elapsed"></output><input aria-label="Cardiac cycle time" type="range" min="0" max="799" value="80"><select aria-label="Playback speed"><option value=".125">⅛ speed</option><option selected value=".25">¼ speed</option><option value=".5">½ speed</option><option value="1">75 bpm</option></select></div>
  <div class="milestones">${stages.map(([_, letter, title]) => `<button title="${title}" aria-label="${letter} · ${title}"><span>${letter}</span><em>${title}</em></button>`).join("")}</div>
  <div class="explain"><div><b></b><div class="valves"></div></div><div class="mechanism"></div></div>
- <details><summary>Interpret the beat &amp; inspect sources</summary>
+ <details><summary>About this model</summary>
  <p>At 75 beats/min, a cycle lasts 800 ms. Read the width from 120 to 50 mL. SV = 70 mL, EF ≈ 58%, CO = 5.25 L/min. The enclosed area represents stroke work.</p>
  <p>Why does volume keep falling after C? Look at the aortic valve before D. Peak ventricular pressure and the end of forward flow occur at different times.</p>
  <p>Drag or use arrow keys to rotate. Select a surface to identify it. Chambers shows ventricular blood volumes and atrial walls. Valves isolates the leaflets and papillary muscles from above.</p>
  <p>X-ray is a translucent teaching view. Keep Slice on and drag to change the cut through the moving heart. The presets approximate anatomical axes. The colors track each ventricular cavity. Compare A and D at the same depth. Can one section alone tell you the total volume?</p>
  <p>Atlas geometry with illustrative deformation and timing. The displayed volumes come from the teaching loop, not measured mesh volumes. Only left-sided valve timing is modeled. The right side provides anatomical context.</p>
  <a href="https://cvphysiology.com/cardiac-function/cf024" target="_blank" rel="noreferrer">Pressure–volume physiology ↗</a></details>
- <small>BodyParts3D, © The Database Center for Life Science · <a href="https://dbarchive.biosciencedbc.jp/en/bodyparts3d/lic.html" target="_blank" rel="noreferrer">CC BY 4.0</a> · adapted geometry, illustrative motion · faculty review pending</small>`;
+ <small>BodyParts3D, © The Database Center for Life Science · <a href="https://dbarchive.biosciencedbc.jp/en/bodyparts3d/lic.html" target="_blank" rel="noreferrer">CC BY 4.0</a> · adapted, illustrative</small>`;
   host.append(panel);
   const q = (s) => panel.querySelector(s),
     all = (s) => Array.from(panel.querySelectorAll(s));
@@ -236,7 +236,7 @@ export function mountHeart(host) {
     (text) =>
       (q("[role=status]").textContent =
         text === "Select a structure"
-          ? "Drag to rotate · tap to identify"
+          ? "Drag to rotate"
           : text),
     signal,
   )

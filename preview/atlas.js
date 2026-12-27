@@ -69,7 +69,7 @@ function plot(c, show) {
       .join("");
   }
   return (
-    `<div class="row spread legend"><span class="base">━━ Baseline</span><span class="changed">${show ? "┅┅ " + c.label : "Predict to compare"}</span></div>` +
+    `<div class="row spread legend"><span class="base">━━ Baseline</span><span class="changed">${show ? "┅┅ " + c.label : ""}</span></div>` +
     graph(
       "Counterclockwise LV loop. Baseline fills from 50 to 120 mL and ejects 70 mL.",
       "LV volume (mL)",
@@ -147,7 +147,7 @@ const sources = (ids) =>
     )
     .join("");
 function rail(route) {
-  return `<aside class="rail"><small>Chapters</small>${["lesson", "return", "transfer"].map((v, i) => `<a class="${v === route ? "active" : ""}" href="#${v}">0${i + 1}　${esc(state.book.concepts[i]?.title || "Fresh case")}</a>`).join("")}<hr><small>Concept maps</small><a href="/library.html">Biology ↗</a><a href="/library.html?book=math-foundations-v1">Mathematics ↗</a></aside>`;
+  return `<aside class="rail">${["lesson", "return", "transfer"].map((v, i) => `<a class="${v === route ? "active" : ""}" href="#${v}">${esc(state.book.concepts[i]?.title || "Fresh case")}</a>`).join("")}</aside>`;
 }
 function choose(i) {
   run = startCase(i);
@@ -167,24 +167,20 @@ ${
             `<button data-case="${i}" aria-pressed="${c === v}">${v.label}</button>`,
         )
         .join("")}</div>`
-    : "<small>Unfamiliar beat · read both edges</small>"
+    : ""
 }
 <hr>${plot(c, true)}
 <div class="row spread"><button id="play">Play beat</button><b id="phase"></b></div><input type="range" min="0" max="400" value="0" aria-label="Scrub baseline beat" id="time">
-<div class="row spread muted">Illustrative first beat · no compensation<button id="reset">Reset</button><a href="#question" id="jump">Question ↑</a></div>
-<details ${show ? "open" : ""}><summary>Volumes, pressures & equations</summary>${table(c, show)}</details>${sources([0, 1, 2])}</section>
+<div class="row spread muted">Illustrative<button id="reset">Reset</button></div>
+<details ${show ? "open" : ""}><summary>Numbers</summary>${table(c, show)}${sources([0, 1, 2])}</details></section>
 <section id="question" tabindex="-1" class="panel"><small>${run.revealed ? "Try again" : "Predict"} · ${c.label}</small><h2>${c.question}</h2>
 <p class="muted">${["Hold EDV and contractility fixed.", "Hold afterload and contractility fixed.", "Hold EDV and afterload fixed.", "Hold both end volumes fixed.", "Compare volumes without assuming a cause."][run.caseId]}</p>
-<form id="answer"><label>What makes you think so?<textarea maxlength="800" placeholder="I think …">${esc(reason)}</textarea></label><div class="row">${["Less", "Same", "More"].map((a) => `<button class="primary" type="submit" value="${a}">${a}</button>`).join("")}</div></form>
-<div class="row"><button id="hint">Hint</button>${run.revealed ? "" : '<button id="skip">Skip to explore</button>'}</div>
+<form id="answer"><label>Why?<textarea maxlength="800">${esc(reason)}</textarea></label><div class="row">${["Less", "Same", "More"].map((a) => `<button class="primary" type="submit" value="${a}">${a}</button>`).join("")}</div></form>
+<div class="row"><button id="hint">Hint</button>${run.revealed ? "" : '<button id="skip">Skip</button>'}</div>
 <div role="status">${run.hint ? "<p>" + c.hint + "</p>" : ""}${feedback ? '<div class="callout">' + esc(feedback) + "</div>" : ""}</div>
 ${run.revealed ? `<h3>Trace the change</h3><div class="row">${["Valves", "Volumes"].map((t) => `<button data-route="${t}" aria-pressed="${t === run.route}">${t}</button>`).join("")}</div><p>${run.route === "Valves" ? "Filling begins when LV pressure falls below atrial pressure. Reversal shuts the mitral valve. LV pressure must exceed aortic pressure to open the outlet. Flow reversal closes it. " + esc(state.book.concepts[0].body) : `Read end-diastolic volume on the right and end-systolic volume on the left. ${c.edv} − ${c.esv} = ${c.edv - c.esv} mL per beat. Vertical lines mean pressure changed at fixed volume.`}</p><p>${c.mechanism}</p><a class="primary" href="#${route === "transfer" ? "studio" : "transfer"}">${route === "transfer" ? "Inspect evidence" : "Try a fresh graph"} →</a><hr><a href="#return">${esc(state.book.connectors[0].question)} →</a>` : ""}
 </section></div>`;
   animate();
-  $("#jump").onclick = (e) => {
-    e.preventDefault();
-    $("#question").focus();
-  };
   document
     .querySelectorAll("[data-case]")
     .forEach((b) => (b.onclick = () => choose(+b.dataset.case)));
@@ -247,7 +243,7 @@ function companion() {
     );
   main.innerHTML += `<div class="grid">${rail("return")}<section class="panel"><h2>Where do the flows agree?</h2><div class="legend"><span class="base">━━ Cardiac output</span>　<span class="changed">┅┅ Venous return</span></div>${graph("Flows meet at 2 mmHg and 5 L/min", "Right atrial pressure (mmHg)", "Flow (L/min)", [0, 2, 4, 6, 8], [0, 2, 4, 6, 8], line("M55 230 Q110 170 165 140 T495 75".replace("T495 75", "Q280 76 495 75"), baselineInk, 4) + line("M55 90L495 290", caseInk, 4, "10 5") + '<circle cx="165" cy="140" r="7"/>' + label(200, 110, "2 mmHg · 5 L/min"))}
 <p>With upstream pressure and resistance fixed, higher right atrial pressure reduces the gradient driving return. At fixed heart rate and contractility, greater filling can raise output. The intersection sets steady flow and pressure together.</p>
-<h3>One right-heart cycle</h3>${trace(false)}${trace(true)}<p>These schematic traces share timing. Atrial contraction makes <b>a</b>. Early ventricular contraction can bulge the closed tricuspid valve (<b>c</b>). Atrial relaxation and downward valve motion contribute to <b>x</b>. Filling against the closed valve builds <b>v</b>. Opening allows rapid emptying (<b>y</b>).</p>${sources([3, 4])}</section><section class="panel"><small>Connect the chapters</small><h2>${esc(state.book.connectors[0].question)}</h2><p>${esc(state.book.concepts[1].body)} At 70 mL per beat, 60 and 90 beats/min give 4.2 and 6.3 L/min.</p><p>A single LV loop cannot reveal right atrial pressure or jugular timing. Venous column height estimates mean pressure. Surface contours can blur waves or include a carotid impulse.</p><a href="#lesson">${esc(state.book.connectors[1].question)} →</a></section></div>`;
+<h3>One right-heart cycle</h3>${trace(false)}${trace(true)}<p>These schematic traces share timing. Atrial contraction makes <b>a</b>. Early ventricular contraction can bulge the closed tricuspid valve (<b>c</b>). Atrial relaxation and downward valve motion contribute to <b>x</b>. Filling against the closed valve builds <b>v</b>. Opening allows rapid emptying (<b>y</b>).</p>${sources([3, 4])}</section><section class="panel"><h2>${esc(state.book.connectors[0].question)}</h2><p>${esc(state.book.concepts[1].body)} At 70 mL per beat, 60 and 90 beats/min give 4.2 and 6.3 L/min.</p><p>A single LV loop cannot reveal right atrial pressure or jugular timing. Venous column height estimates mean pressure. Surface contours can blur waves or include a carotid impulse.</p><a href="#lesson">${esc(state.book.connectors[1].question)} →</a></section></div>`;
 }
 function download(data) {
   const a = document.createElement("a");
@@ -333,20 +329,18 @@ function intake(file) {
 }
 function studio() {
   const b = state.book;
-  main.innerHTML += `<div class="studio"><section class="panel"><small>This browser only · demo</small><h2>What changed between attempts?</h2>
-${state.attempts.map((a, i) => `<small>v${a.version} · ${cases[a.caseId].label} · ${a.revealed ? "After explanation" : state.attempts.slice(0, i).some((p) => p.version === a.version && p.caseId === a.caseId) ? "Retry" : "First prediction"} · ${a.hint ? "Hint used" : "No hint"}</small><p>${esc(a.question)} <b>${a.answer}</b></p><blockquote>${esc(a.reason || "No rationale recorded")}</blockquote>`).join("<hr>") || "No attempts yet."}
-<p>Insufficient evidence for mastery. Check for confusion between pressure and volume.</p><button id="export">Export evidence & chapter</button>
-<hr><h3>Sources & coverage</h3><p>AI synthesis unavailable. Page notes stay in memory until refresh. Check figures against originals. Export slides to PDF for visual review.</p>
-${main.hasAttribute("data-local") && location.hostname === "127.0.0.1" ? '<label id="drop">Drop PDF or PPTX · local only · 12 MB and 60 pages each<input type="file" multiple accept=".pdf,.pptx,.ppt"></label>' : "Use npm run preview at 127.0.0.1 for local intake."}<div id="files"></div></section>
-<section class="panel"><small>Version ${state.version}</small><h2>Review the explanation</h2>
+  main.innerHTML += `<div class="studio"><section class="panel"><h2>Attempts</h2>
+${state.attempts.map((a) => `<small>${cases[a.caseId].label} · ${a.revealed ? "after explanation" : "prediction"}${a.hint ? " · hint" : ""}</small><p>${esc(a.question)} <b>${a.answer}</b></p>${a.reason ? `<blockquote>${esc(a.reason)}</blockquote>` : ""}`).join("<hr>") || '<p class="muted">None yet</p>'}
+<button id="export">Export</button>
+<details><summary>Source files</summary>${main.hasAttribute("data-local") && location.hostname === "127.0.0.1" ? '<label id="drop">PDF or PPTX, up to 12 MB<input type="file" multiple accept=".pdf,.pptx,.ppt"></label>' : '<p class="muted">Open this page at 127.0.0.1 to add files.</p>'}<div id="files"></div></details></section>
+<section class="panel"><h2>Lesson</h2>
 <form id="edit">${b.concepts.map((c, i) => `<label>Chapter ${i + 1}<input required name="title${i}" value="${esc(c.title)}"></label>`).join("")}
-<label><input type="checkbox" name="prereq" ${b.concepts[1].prerequisiteConceptIds.length ? "checked" : ""}> Require chapter 1 before chapter 2</label>
-<label>Optional curiosity question<textarea required name="branch">${esc(b.connectors[0].question)}</textarea></label>
-<label>Valve route explanation<textarea name="body" required>${esc(b.concepts[0].body)}</textarea></label>
-<button type="button" id="contrast">Insert pressure contrast</button> <button class="primary">Save & try lesson →</button></form>
-<hr><h3>Afterload · first beat</h3>${plot(cases[0], true)}${cases[0].mechanism}<p>${b.facts.map((f) => f.statement).join(" ")}</p>${sources([0, 1, 2, 3, 4])}
-<p>Local demo only. No publishing or identity verification.</p>
-${state.approvedAt ? "Approved locally " + state.approvedAt : '<button id="approve">Approve saved version locally</button>'}</section></div>`;
+<label><input type="checkbox" name="prereq" ${b.concepts[1].prerequisiteConceptIds.length ? "checked" : ""}> Chapter 1 comes first</label>
+<label>Linking question<textarea required name="branch">${esc(b.connectors[0].question)}</textarea></label>
+<label>Explanation<textarea name="body" required>${esc(b.concepts[0].body)}</textarea></label>
+<div class="row"><button class="primary">Save</button><button type="button" id="contrast">Use pressure example</button></div></form>
+<details><summary>Afterload graph</summary>${plot(cases[0], true)}<p>${cases[0].mechanism}</p>${sources([0, 1, 2, 3, 4])}</details>
+<div class="approval">${state.approvedAt ? "Approved" : '<span class="muted">Draft</span><button id="approve">Approve</button>'}</div></section></div>`;
   $("#export").onclick = () => download(state);
   $("#contrast").onclick = () =>
     ($("#edit").elements.body.value =
@@ -398,7 +392,7 @@ function render() {
   )
     ? location.hash.slice(1)
     : "lesson";
-  main.innerHTML = `<small>Cardiovascular physiology　/　${state.reviewStatus === "pending" ? "Pending faculty review" : "Approved locally"} · v${state.version}</small><h1>${route === "studio" ? "Professor Studio" : route === "transfer" ? "Read a new loop" : esc(state.book.concepts[route === "return" ? 1 : 0].title)}</h1>`;
+  main.innerHTML = `<h1>${route === "studio" ? "Professor view" : route === "transfer" ? "Read a new loop" : esc(state.book.concepts[route === "return" ? 1 : 0].title)}</h1>`;
   if (route === "studio") studio();
   else if (route === "return") companion();
   else lesson(route);

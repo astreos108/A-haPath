@@ -48,7 +48,7 @@ export function createGraph(canvas, labels, onChoose, onBackground) {
   // Heading and legend
   const heading = document.createElement('div');
   heading.className = 'tree-heading';
-  heading.innerHTML = '<span></span><strong></strong><small>Select a concept to read. Drag to rotate.</small>';
+  heading.innerHTML = '<strong></strong>';
 
   const legend = document.createElement('div');
   legend.className = 'tree-legend';
@@ -64,7 +64,7 @@ export function createGraph(canvas, labels, onChoose, onBackground) {
     wires.style.display=showPath?'none':'';
     travel.style.display=showPath?'':'none';
     caption.replaceChildren();
-    if(showPath)caption.textContent=route.length?'Numbered in the order you discovered them':'Open a concept to start your path.';
+    if(showPath)caption.textContent=route.length?'':'Nothing opened yet';
     else for(const [state,text] of [['','Not opened'],['is-visited','Explored'],['is-visited is-current','You are here']]){
       const key=document.createElement('i');key.className='map-key '+state;caption.append(key,text);
     }
@@ -258,11 +258,6 @@ export function createGraph(canvas, labels, onChoose, onBackground) {
       const node = { id: c.id, concept: c, level, isTerminal, base, pos: base.clone(), el: el2, x: 0, y: 0 };
       nodes.push(node); byId.set(c.id, node);
 
-      const info = e => { const box = el2.getBoundingClientRect(); showTip(c.title, c.body.split(/(?<=[.!?]) /)[0], e.clientX || box.right, e.clientY || box.bottom); };
-      el2.onpointerenter = e => { if (!drag) info(e); };
-      el2.onpointerleave = hideTip;
-      el2.onfocus = e=>{if(innerWidth>800)info(e)};
-      el2.onblur = hideTip;
       el2.onclick = e => { e.stopPropagation(); if (!suppress || !e.detail) onChoose(c.id); suppress = false; };
       el2.onpointerdown = e => startDrag(e, node);
       labels.append(el2);
@@ -282,7 +277,6 @@ export function createGraph(canvas, labels, onChoose, onBackground) {
       }
     }
 
-    heading.firstElementChild.textContent = book.concepts.length+' concepts · '+book.facts.length+' facts · '+book.connectors.length+' questions';
     heading.querySelector('strong').textContent = book.title;
     fit(); refresh();
   }

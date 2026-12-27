@@ -305,3 +305,25 @@ img {
 .legend .base {
   color: #757575;
 }
+.studio {
+  align-items: start;
+}
+.studio details {
+  border-top: 1px solid var(--line);
+  margin-top: 20px;
+  padding-top: 4px;
+}
+.approval {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  border-top: 1px solid var(--line);
+  padding-top: 14px;
+  margin-top: 8px;
+}
+blockquote {
+  margin: 0;
+  padding-left: 12px;
+  border-left: 2px solid #dededd;
+  color: #6a6a6a;
+}

@@ -31,7 +31,7 @@
     document.head.append(style);
     const entry = document.createElement('div');
     entry.className = 'role-entry';
-    entry.innerHTML = `<main><header>A-haPath</header><h1>${professor ? 'Professor studio' : 'Student library'}</h1><p class="intro">${professor?'Review sample learning paths and draft a concept.':'Choose a concept on the map, or follow a question into the next idea.'}</p><button class="demo" type="button">${professor?'Open professor demo':location.hash==='#xray'?'Explore the beating heart':'Explore the student demo'}</button><details><summary>Use demo credentials</summary><form><label for="demo-user">Username</label><input id="demo-user" autocomplete="username" required><label for="demo-pass">Password</label><input id="demo-pass" type="password" autocomplete="current-password" required><button>Sign in</button><div role="status" aria-live="polite"></div></form><p>Demo username <b>${user[role]}</b> · password <b>${passwords[role]}</b></p></details><footer>Local demo roles are for navigation only.<p><a href="${professor ? '/' : '/classroom.html'}">${professor ? 'Student sign-in' : 'Professor sign-in'} →</a></p></footer></main>`;
+    entry.innerHTML = `<main><header>A-haPath</header><h1>${professor ? 'Professor studio' : 'Student library'}</h1><button class="demo" type="button">${professor?'Open':location.hash==='#xray'?'Open the heart':'Open'}</button><details><summary>Use a password</summary><form><label for="demo-user">Username</label><input id="demo-user" autocomplete="username" required><label for="demo-pass">Password</label><input id="demo-pass" type="password" autocomplete="current-password" required><button>Sign in</button><div role="status" aria-live="polite"></div></form><p>${user[role]} / ${passwords[role]}</p></details><footer><p><a href="${professor ? '/' : '/classroom.html'}">${professor ? 'Student library' : 'Professor studio'} →</a></p></footer></main>`;
     document.body.append(entry);
     entry.querySelector('.demo').onclick=()=>{
       entry.querySelector('#demo-user').value=user[role];
@@ -41,7 +41,7 @@
     entry.querySelector('form').onsubmit = event => {
       event.preventDefault();
       if (entry.querySelector('#demo-user').value.trim() !== user[role] || entry.querySelector('#demo-pass').value !== passwords[role]) {
-        entry.querySelector('[role=status]').textContent = 'Check the demo username and password below.';
+        entry.querySelector('[role=status]').textContent = 'That didn’t match.';
         return;
       }
       sessionStorage.setItem(key, role);

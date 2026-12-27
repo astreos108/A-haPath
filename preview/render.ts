@@ -86,20 +86,20 @@ export function render(): string {
   <details id="sources"><summary>Sources</summary><div id="resources"></div></details>
   <details><summary>Toolbox</summary><div id="objectives"></div></details>
   <details><summary>Connection questions</summary><div id="map-edge-list"></div></details>
-  <div class="library-bottom"><span id="journey-count">Your path begins here</span><small>Exploration is not mastery.</small></div>
+  <div class="library-bottom"><span id="journey-count"></span></div>
 </nav>
 
 <main class="reader" id="reader" tabindex="-1">
   <div id="subject-label"></div>
   <div id="concept-content"><h1>Preparing your learning space…</h1></div>
-  <footer class="reader-bottom">Draft · educator review pending</footer>
+  <footer class="reader-bottom">Draft</footer>
 </main>
 <div class="reader-fade" aria-hidden="true"></div>
 
 <section id="chat-overlay" class="sheet chat-overlay" hidden aria-label="Ask about this concept">
-  <div class="panel-heading"><div><strong>Ask</strong><small id="chat-context-label">About this concept</small></div><button id="close-chat" class="icon-button" aria-label="Close chat">${icons.close}</button></div>
+  <div class="panel-heading"><strong>Ask</strong><button id="close-chat" class="icon-button" aria-label="Close chat">${icons.close}</button></div>
   <blockquote id="chat-quote" hidden></blockquote>
-  <div id="chat-messages" role="log" aria-live="polite"><p class="chat-welcome">What would you like to understand?</p></div>
+  <div id="chat-messages" role="log" aria-live="polite"></div>
   <div id="chat-suggestions"></div>
   <p id="chat-status" role="status"></p>
 </section>
@@ -114,17 +114,17 @@ export function render(): string {
   <div class="panel-heading"><strong>Note</strong><button id="close-note" class="icon-button" aria-label="Close note">${icons.close}</button></div>
   <blockquote id="note-quote"></blockquote>
   <label class="sr-only" for="note-input">Note</label>
-  <textarea id="note-input" rows="4" placeholder="Make the connection in your own words…"></textarea>
+  <textarea id="note-input" rows="4" placeholder="Write a note"></textarea>
   <div class="note-actions">
     <button id="save-note" class="primary">Save note</button>
     <button id="note-ai">Ask AI</button>
     <button id="note-professor">Ask professor</button>
   </div>
   <div id="professor-compose" hidden>
-    <label for="professor-question">Question for your professor</label>
+    <label for="professor-question">Question</label>
     <textarea id="professor-question" maxlength="2000" rows="3"></textarea>
-    <small>Your question and selected passage appear in Professor studio on this browser.</small>
-    <button id="send-professor-question">Send question</button>
+    <small>Includes this passage.</small>
+    <button id="send-professor-question">Send</button>
   </div>
   <span id="note-status" role="status"></span>
 </section>

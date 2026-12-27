@@ -136,7 +136,6 @@ let books    = [];
 let subject  = 'biology';
 let selected = 'Ava Chen';
 let draft    = readDraft();
-let mode     = 'professor';
 
 // ── Draft helpers ──────────────────────────────────────────────────
 function readDraft() {
@@ -189,6 +188,8 @@ function levels(concepts) {
     .map(lvl => concepts.filter(c => depths.get(c.id) === lvl));
 }
 
+const STATE_NAMES = { demonstrated: 'Demonstrated', explored: 'Explored', ready: 'Not started', locked: 'Not started' };
+
 // ── Tree renderer ──────────────────────────────────────────────────
 /**
  * Renders a prerequisite tree into `container`.
@@ -196,10 +197,8 @@ function levels(concepts) {
  * @param {Array} concepts
  * @param {function} stateFor  concept → 'demonstrated'|'explored'|'ready'|'locked'
  * @param {function} onChoose  concept → void
- * @param {string[]} [traversedIds]  ordered list of concept IDs already traversed (draws black lines)
- * @param {Map}      [stepMap]       conceptId → step number (1-based)
  */
-function renderTree(container, concepts, stateFor, onChoose, traversedIds = [], stepMap = new Map()) {
+function renderTree(container, concepts, stateFor, onChoose) {
   container.replaceChildren();
 
   const byId = new Map();
@@ -215,30 +214,12 @@ function renderTree(container, concepts, stateFor, onChoose, traversedIds = [], 
       button.setAttribute('role', 'listitem');
       button.dataset.state = stateFor(concept);
 
-      const title = document.createElement('strong');
-      title.textContent = concept.title;
-
-      const caption = document.createElement('small');
-      caption.textContent = {
-        demonstrated: '● Demonstrated',
-        explored:     '◐ Explored',
-        locked:       '○ Locked',
-        ready:        '○ Ready'
-      }[button.dataset.state] ?? '○ Not yet';
-
-      button.append(title, caption);
-
-      // Step badge
-      const step = stepMap.get(concept.id);
-      if (step != null) {
-        const badge = document.createElement('span');
-        badge.className = 'tree-node__step';
-        badge.setAttribute('aria-label', `Step ${step}`);
-        badge.textContent = String(step);
-        button.append(badge);
-      }
-
-      button.onclick = () => onChoose(concept);
+      button.textContent = concept.title;
+      button.setAttribute('aria-label', `${concept.title}, ${STATE_NAMES[button.dataset.state].toLowerCase()}`);
+      button.onclick = () => {
+        for (const other of byId.values()) other.setAttribute('aria-pressed', String(other === button));
+        onChoose(concept);
+      };
       column.append(button);
       byId.set(concept.id, button);
     }
@@ -251,21 +232,14 @@ function renderTree(container, concepts, stateFor, onChoose, traversedIds = [], 
   svg.setAttribute('aria-hidden', 'true');
   container.prepend(svg);
 
-  // Build traversal edge set: pairs (sourceId → targetId) in order
-  const traversedEdges = new Set();
-  for (let i = 0; i < traversedIds.length - 1; i++) {
-    traversedEdges.add(`${traversedIds[i]}→${traversedIds[i + 1]}`);
-  }
-
   const draw = () => {
     svg.replaceChildren();
     svg.setAttribute('width',  String(container.scrollWidth));
     svg.setAttribute('height', String(container.scrollHeight));
     const cr = container.getBoundingClientRect();
 
-    const edges = concepts.flatMap(c => (c.prerequisiteConceptIds || []).map(id => [id,c.id,false]));
-    for (const edge of traversedEdges) edges.push([...edge.split('→'),true]);
-    for(const [from,to,walked] of edges){
+    const edges = concepts.flatMap(c => (c.prerequisiteConceptIds || []).map(id => [id,c.id]));
+    for(const [from,to] of edges){
       const a=byId.get(from)?.getBoundingClientRect(), b=byId.get(to)?.getBoundingClientRect();
       if(!a||!b)continue;
       const forward=b.left>a.left;
@@ -274,7 +248,7 @@ function renderTree(container, concepts, stateFor, onChoose, traversedIds = [], 
       const bend=forward?28:-28;
       const path=document.createElementNS('http://www.w3.org/2000/svg','path');
       path.setAttribute('d',`M ${x1} ${y1} C ${x1+bend} ${y1}, ${x2-bend} ${y2}, ${x2} ${y2}`);
-      path.setAttribute('class',walked?'tree-line--traversed':'tree-line--default');
+      path.setAttribute('class','tree-line--default');
       svg.append(path);
     }
   };
@@ -299,204 +273,116 @@ function sampleStateFn(person) {
   };
 }
 
-// ── Traversal steps bar ────────────────────────────────────────────
-function renderTraversalSteps(ids, concepts) {
-  const bar = $('#traversal-steps');
-  bar.replaceChildren();
-  if (!ids.length) return;
-
-  ids.forEach((id, i) => {
-    const c = concepts.find(x => x.id === id);
-    if (!c) return;
-
-    const step = document.createElement('span');
-    step.className = 'traversal-step';
-
-    const num = document.createElement('span');
-    num.className = 'traversal-step__num';
-    num.textContent = String(i + 1);
-
-    const label = document.createElement('span');
-    label.textContent = c.title;
-
-    step.append(num, label);
-    bar.append(step);
-
-    if (i < ids.length - 1) {
-      const arrow = document.createElement('span');
-      arrow.className = 'traversal-step__arrow';
-      arrow.textContent = '→';
-      arrow.setAttribute('aria-hidden', 'true');
-      bar.append(arrow);
-    }
-  });
-}
-
-// ── Classroom renderer ─────────────────────────────────────────────
-function renderClassroom() {
+// ── Students ───────────────────────────────────────────────────────
+function renderStudents() {
   const book    = currentBook();
   const people  = SAMPLES.filter(p => p.subject.includes(subject));
-  const realIds = realJourneyIds(book.id).filter(id=>book.concepts.some(c=>c.id===id));
-  if (realIds.length) people.unshift({name:'Student',live:true,explored:{[subject]:[...new Set(realIds)]},demonstrated:{},traversal:{[subject]:realIds}});
+  const realIds = realJourneyIds(book.id).filter(id => book.concepts.some(c => c.id === id));
+  if (realIds.length) people.unshift({name:'This browser',live:true,explored:{[subject]:[...new Set(realIds)]},demonstrated:{},traversal:{[subject]:realIds}});
   const person  = people.find(p => p.name === selected) ?? people[0];
   selected = person.name;
+  const titleOf = id => book.concepts.find(c => c.id === id)?.title;
 
-  $('#student-count').textContent = `(${people.length})`;
-
-  // Roster
-  const list = $('#student-list');
-  list.replaceChildren();
-  for (const entry of people) {
+  $('#student-list').replaceChildren(...people.map(entry => {
+    const explored = entry.explored[subject]?.length ?? 0;
     const btn = document.createElement('button');
     btn.type = 'button';
-    btn.className = 'roster__btn';
-    btn.setAttribute('aria-pressed', String(entry.name === selected));
+    btn.setAttribute('aria-pressed', String(entry === person));
+    btn.setAttribute('aria-label', `${entry.name}, ${explored} of ${book.concepts.length} explored`);
+    const count = document.createElement('small');
+    count.textContent = `${explored}/${book.concepts.length}`;
+    btn.append(entry.name, count);
+    btn.onclick = () => { selected = entry.name; renderStudents(); };
+    return btn;
+  }));
 
-    const name = document.createElement('span');
-    name.textContent = entry.name;
+  $('#student-name').textContent = person.name;
+  $('#node-detail').textContent = '';
+  const stateFor = sampleStateFn(person);
+  renderTree($('#skill-tree'), book.concepts, stateFor, concept => {
+    const state   = stateFor(concept);
+    const prereqs = (concept.prerequisiteConceptIds ?? []).map(titleOf).filter(Boolean);
+    $('#node-detail').textContent = `${concept.title}: ${STATE_NAMES[state].toLowerCase()}.` +
+      (prereqs.length ? ` Builds on ${prereqs.join(' and ')}.` : '');
+  });
 
-    const meta = document.createElement('small');
-    meta.className = 'roster__meta';
-    const demoCount = entry.demonstrated[subject]?.length ?? 0;
-    const expCount  = entry.explored[subject]?.length ?? 0;
-    meta.textContent = `${demoCount} demonstrated · ${expCount} explored`;
+  $('#visits').replaceChildren(...(person.traversal[subject] ?? []).map(id => {
+    const item = document.createElement('li');
+    item.textContent = titleOf(id);
+    return item;
+  }));
+  renderQuestions(book, titleOf);
+}
 
-    btn.append(name, meta);
-    btn.onclick = () => { selected = entry.name; renderClassroom(); };
-    list.append(btn);
-  }
-
-  // Tree header
-  $('#tree-subject-label').textContent =
-    subject.toUpperCase() + (person.live ? ' · THIS DEVICE' : ' · SAMPLE STUDENT');
-  $('#tree-title-label').textContent = person.name + '\u2019s skill tree';
-
-  const demo    = person.demonstrated[subject]?.length ?? 0;
-  const exp     = person.explored[subject]?.length ?? 0;
-  const total   = book.concepts.length;
-
-  // Check for real browser journey
-  const isLive = Boolean(person.live);
-
-  $('#tree-summary-text').textContent = isLive
-    ? `${realIds.length} visits · ${exp} unique concepts explored`
-    : `${exp} of ${total} explored · ${demo} demonstrated (fictional example)`;
-
-  // Build traversal: live route wins over sample traversal
-  const traversalIds = isLive ? realIds : (person.traversal[subject] ?? []);
-
-  $('#review-chapter').textContent=book.title;
-  $('#review-passage').textContent=subject==='biology'
-    ? 'Trace how oxygen moves from the air to working cells and explain why it leaves the blood in active tissue.'
-    : 'Connect changes in input and output to the derivative and interpret what its value means.';
-  const showContent=c=>{ $('#chapter-focus').textContent=c?.title||''; };
-  showContent(null);
-  renderTree($('#chapter-map'),book.concepts,()=> 'ready',showContent);
-  const log=$('#review-questions ul');
-  log.replaceChildren();
-  const prefix='ahaPath:professor-question:'+book.id+':';
-  const entries=Object.keys(localStorage).filter(key=>key.startsWith(prefix))
-    .map(key=>{try{return JSON.parse(localStorage.getItem(key))}catch{return null}})
-    .filter(entry=>entry && typeof entry.question==='string').sort((a,b)=>b.time-a.time);
-  for(const entry of entries){
-    const item=document.createElement('li');
-    const context=document.createElement('small');
-    context.textContent='Student · '+(book.concepts.find(c=>c.id===entry.conceptId)?.title||book.title);
-    const passage=document.createElement('blockquote');passage.textContent=entry.quote;
-    const question=document.createElement('p');question.textContent=entry.question;
-    item.append(context,passage,question);log.append(item);
-  }
-  if(!entries.length)log.textContent='No questions sent for this chapter.';
-  // Step map: conceptId → 1-based position in traversal
-  const stepMap = new Map(traversalIds.map((id, i) => [id, i + 1]));
-
-  // Traversal steps bar
-  renderTraversalSteps(traversalIds, book.concepts);
-
-  // Reset detail
-  $('#node-detail').textContent = 'Select a concept to inspect the evidence.';
-
-  const stateFn = sampleStateFn(person);
-
-  renderTree(
-    $('#skill-tree'),
-    book.concepts,
-    stateFn,
-    concept => {
-      showContent(concept);
-      const state     = stateFn(concept);
-      const prereqs   = (concept.prerequisiteConceptIds ?? [])
-        .map(id => book.concepts.find(c => c.id === id)?.title)
-        .filter(Boolean);
-      const stepNum   = stepMap.get(concept.id);
-      const detail    = $('#node-detail');
-      detail.replaceChildren();
-      const strong = document.createElement('strong');
-      strong.textContent = concept.title;
-      const desc = [
-        state === 'demonstrated' ? 'Demonstrated understanding' :
-        state === 'explored'     ? 'Explored — explanation still needed' :
-        state === 'locked'       ? 'Prerequisite pending' : 'Ready to explore',
-        stepNum != null ? `· traversal step ${stepNum}` : '',
-        prereqs.length ? `Builds on: ${prereqs.join(', ')}.` : 'Starting concept.'
-      ].filter(Boolean).join(' ');
-      detail.append(strong, document.createTextNode(' ' + desc));
-    },
-    [],
-    stepMap
-  );
+// Questions students sent from the reader in this browser
+function renderQuestions(book, titleOf) {
+  const prefix = 'ahaPath:professor-question:' + book.id + ':';
+  const entries = Object.keys(localStorage).filter(key => key.startsWith(prefix))
+    .map(key => { try { return JSON.parse(localStorage.getItem(key)); } catch { return null; } })
+    .filter(entry => entry && typeof entry.question === 'string')
+    .sort((a, b) => b.time - a.time);
+  $('#question-count').textContent = entries.length || '';
+  $('#questions').replaceChildren(...entries.map(entry => {
+    const item     = document.createElement('li');
+    const context  = document.createElement('span');
+    const passage  = document.createElement('blockquote');
+    const question = document.createElement('p');
+    context.className    = 'label';
+    context.textContent  = titleOf(entry.conceptId) || book.title;
+    passage.textContent  = entry.quote;
+    question.textContent = entry.question;
+    item.append(context, passage, question);
+    return item;
+  }));
+  if (!entries.length) $('#questions').textContent = 'None yet';
 }
 
 // ── Draft renderer ─────────────────────────────────────────────────
 function renderDraft() {
-  const summary = $('#draft-summary');
-  summary.textContent = draft.concepts.length
-    ? `${draft.topic} · ${draft.concepts.length} concept${draft.concepts.length === 1 ? '' : 's'} · saved on this device`
-    : 'Your first concept will appear here.';
-
-  $('#map-topic').value    = draft.topic;
-  $('#map-subject').value  = draft.subject;
+  $('#map-topic').value   = draft.topic;
+  $('#map-subject').value = draft.subject;
 
   const select = $('#concept-prerequisite');
-  select.replaceChildren(new Option('None · starting concept', ''));
+  select.replaceChildren(new Option('Nothing', ''));
   for (const c of draft.concepts) select.add(new Option(c.title, c.id));
+  $('#prerequisite-field').hidden = !draft.concepts.length;
+  syncQuestion();
 
   if (draft.concepts.length) {
-    renderTree($('#draft-tree'), draft.concepts, () => 'ready', c => {
-      $('#form-status').textContent = `${c.title}: ${c.question || 'Starting concept'}`;
-    });
+    renderTree($('#draft-tree'), draft.concepts, () => 'ready', () => {});
   } else {
     $('#draft-tree').replaceChildren();
   }
-
   $('#preview-draft').disabled = !draft.concepts.length;
 }
 
-// ── Mode switching ─────────────────────────────────────────────────
-function showMode(next) {
-  mode = next;
-  $('#professor-view').hidden = next !== 'professor';
-  $('#student-view').hidden   = next !== 'student';
-  $('#professor-tab').setAttribute('aria-current', next === 'professor' ? 'page' : 'false');
-  $('#student-tab').setAttribute('aria-current',   next === 'student'   ? 'page' : 'false');
-  if (next === 'student') renderPreview();
+// A leading question only makes sense once the concept follows another one
+function syncQuestion() {
+  $('#question-field').hidden = !$('#concept-prerequisite').value;
+}
+
+// ── Views ──────────────────────────────────────────────────────────
+function show(view) {
+  for (const name of ['students', 'questions', 'build', 'preview']) $(`#${name}-view`).hidden = name !== view;
+  $('#subject-switch').hidden = !['students', 'questions'].includes(view);
+  $('#build-actions').hidden  = view !== 'build';
+  for (const name of ['students', 'questions', 'build']) {
+    if (name === (view === 'preview' ? 'build' : view)) $(`#${name}-tab`).setAttribute('aria-current', 'page');
+    else $(`#${name}-tab`).removeAttribute('aria-current');
+  }
+  if (view === 'preview') renderPreview();
+  scrollTo(0, 0);
 }
 
 // ── Student preview renderer ───────────────────────────────────────
 function renderPreview() {
-  if (!draft.concepts.length) {
-    $('#preview-title').textContent = 'Create a map first';
-    $('#preview-tree').replaceChildren();
-    $('#preview-content').textContent = 'Return to Professor and add a concept.';
-    return;
-  }
   $('#preview-title').textContent = draft.topic;
 
   renderTree($('#preview-tree'), draft.concepts, () => 'ready', c => {
     const article = $('#preview-content');
     article.replaceChildren();
 
-    const heading = document.createElement('h3');
+    const heading = document.createElement('h2');
     heading.textContent = c.title;
 
     const body = document.createElement('p');
@@ -505,39 +391,34 @@ function renderPreview() {
 
     const ask=document.createElement('form');
     const input=document.createElement('input');
-    input.placeholder='Ask about this lesson or source…';
+    input.placeholder='Ask a question…';
     input.setAttribute('aria-label','Question about this lesson');
     input.required=true;input.maxLength=2000;
-    const send=document.createElement('button');send.textContent='Ask';send.type='submit';
+    const send=document.createElement('button');send.textContent='Ask';send.className='primary';send.type='submit';
     const answer=document.createElement('p');answer.setAttribute('role','status');
     ask.append(input,send,answer);article.append(ask);
     ask.onsubmit=async event=>{
-      event.preventDefault();send.disabled=true;answer.dataset.busy='true';answer.textContent='Reading the lesson on this device…';
+      event.preventDefault();send.disabled=true;answer.dataset.busy='true';answer.textContent='Reading…';
       try{
         const {answerFromBook}=await import('/local-qa.js');
         const passages=[{...c,body:c.body}];
         if(c.excerpt)passages.unshift({id:c.id+'-source',title:c.source||'Source passage',body:c.excerpt});
         const result=await answerFromBook(input.value,{concepts:passages},passages[0],new AbortController().signal,message=>{answer.textContent=message});
-        answer.textContent=result.answer+' · On-device DistilBERT · '+result.source;
-      }catch{answer.textContent='The reading model could not load. Try again.'}finally{send.disabled=false;answer.dataset.busy='false'}
+        answer.textContent=result.answer;
+      }catch{answer.textContent='Could not load. Try again.'}finally{send.disabled=false;answer.dataset.busy='false'}
     };
-    if (c.question) {
-      const q = document.createElement('p');
-      q.textContent = 'Guiding question: ' + c.question;
-      article.append(q);
-    }
     if (c.source && /^https:\/\//.test(c.source)) {
       const link = document.createElement('a');
       link.href  = c.source;
       link.target = '_blank';
       link.rel    = 'noopener noreferrer';
-      link.textContent = 'Open source ↗';
+      link.textContent = 'Source ↗';
       article.append(link);
     }
   });
 
-  // Reset reading pane
-  $('#preview-content').textContent = 'Select a concept to read it.';
+  // Open on the first concept
+  $('#preview-tree .tree-node')?.click();
 }
 
 // ── Event wiring ───────────────────────────────────────────────────
@@ -545,24 +426,26 @@ $('#biology-tab').onclick = () => {
   subject = 'biology';
   $('#biology-tab').setAttribute('aria-pressed', 'true');
   $('#mathematics-tab').setAttribute('aria-pressed', 'false');
-  renderClassroom();
+  renderStudents();
 };
 $('#mathematics-tab').onclick = () => {
   subject = 'mathematics';
   $('#biology-tab').setAttribute('aria-pressed', 'false');
   $('#mathematics-tab').setAttribute('aria-pressed', 'true');
-  renderClassroom();
+  renderStudents();
 };
-$('#professor-tab').onclick    = () => showMode('professor');
-$('#student-tab').onclick      = () => showMode('student');
-$('#back-to-editor').onclick   = () => showMode('professor');
-$('#preview-draft').onclick    = () => showMode('student');
+$('#students-tab').onclick  = () => show('students');
+$('#questions-tab').onclick = () => show('questions');
+$('#build-tab').onclick     = () => show('build');
+$('#preview-draft').onclick = () => show('preview');
+$('#concept-prerequisite').onchange = syncQuestion;
 
 $('#reset-draft').onclick = () => {
+  if (draft.concepts.length && !confirm(`Discard "${draft.topic}"?`)) return;
   draft = { topic: '', subject: 'biology', concepts: [] };
   saveDraft();
   renderDraft();
-  $('#form-status').textContent = 'New map started.';
+  $('#form-status').textContent = '';
   $('#map-topic').focus();
 };
 
@@ -572,7 +455,7 @@ $('#import-source').onclick=async event=>{
   const original=field.value;
   let url;
   try {url=new URL($('#concept-source').value);if(url.protocol!=='https:')throw new Error();}
-  catch {status.textContent='Enter an HTTPS source link.';return;}
+  catch {status.textContent='Use an https link.';return;}
   button.disabled=true;
   try {
     const response=await fetch(url,{credentials:'omit',referrerPolicy:'no-referrer',signal:AbortSignal.timeout(12000)});
@@ -587,8 +470,8 @@ $('#import-source').onclick=async event=>{
     }
     if(field.value!==original || $('#concept-source').value.trim()!==url.href && new URL($('#concept-source').value).href!==url.href)return;
     field.value=[original,passage.replace(/\s+/g,' ').trim()].filter(Boolean).join('\n\n').slice(0,16000);
-    status.textContent='Review the imported passage before adding the concept.';
-  }catch{status.textContent='Paste the relevant passage above. This link could not be read in your browser.'}
+    status.textContent='Imported. Check it before adding.';
+  }catch{status.textContent='Could not read that link. Paste the passage instead.'}
   finally{button.disabled=false}
 };
 $('#map-form').onsubmit = event => {
@@ -596,22 +479,22 @@ $('#map-form').onsubmit = event => {
   const topic       = $('#map-topic').value.trim();
   const title       = $('#concept-title').value.trim();
   const body        = $('#concept-body').value.trim();
-  const question    = $('#concept-question').value.trim();
+  const question    = $('#concept-prerequisite').value ? $('#concept-question').value.trim() : '';
   const source      = $('#concept-source').value.trim();
   const prerequisite = $('#concept-prerequisite').value;
 
   if (!topic || !title || !body) return;
 
   if (draft.concepts.length && (draft.topic !== topic || draft.subject !== $('#map-subject').value)) {
-    $('#form-status').textContent = 'Finish this map or choose "Start a new map" before changing its topic or subject.';
+    $('#form-status').textContent = 'Choose New to start a different topic.';
     return;
   }
   if (draft.concepts.some(c => c.title.toLowerCase() === title.toLowerCase())) {
-    $('#form-status').textContent = 'That concept is already on this map.';
+    $('#form-status').textContent = 'Already on this map.';
     return;
   }
   if (prerequisite && !question) {
-    $('#form-status').textContent = 'Add the question that leads from the prerequisite to this concept.';
+    $('#form-status').textContent = 'Add the question that leads here.';
     $('#concept-question').focus();
     return;
   }
@@ -631,7 +514,7 @@ $('#map-form').onsubmit = event => {
   $('#concept-source').value   = '';
   $('#source-excerpt').value = '';
   renderDraft();
-  $('#form-status').textContent = `Added ${title}. Add another concept or preview the student path.`;
+  $('#form-status').textContent = `Added ${title}.`;
   $('#concept-title').focus();
 };
 
@@ -640,10 +523,10 @@ try {
   const response = await fetch('/textbooks.json');
   if (!response.ok) throw new Error('Could not load textbooks');
   books = await response.json();
-  renderClassroom();
+  renderStudents();
   renderDraft();
 } catch (error) {
-  $('#tree-summary-text').textContent = error.message;
+  $('#node-detail').textContent = error.message;
 }
 
-window.addEventListener('storage',event=>{if(event.key?.startsWith('ahaPath:professor-question:') && books.length)renderClassroom()});
+window.addEventListener('storage',event=>{if(event.key?.startsWith('ahaPath:professor-question:') && books.length)renderStudents()});

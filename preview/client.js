@@ -78,46 +78,44 @@ function render(){
  const seen=new Set();const pathOrder=[];
  for(const step of route){if(!seen.has(step.conceptId)){seen.add(step.conceptId);const c=book.concepts.find(x=>x.id===step.conceptId);if(c)pathOrder.push(c);}}
  const pathHtml=pathOrder.length===0
-   ?'<p class="path-empty">Your path starts when you open your first concept.</p>'
+   ?'<p class="path-empty">Nothing opened yet</p>'
    :pathOrder.map((c,i)=>`<button class="concept-button path-step${c.id===concept.id?' is-current':''}" data-concept="${esc(c.id)}" ${c.id===concept.id?'aria-current="page"':''}><span class="path-step-num">${i+1}</span>${esc(c.title)}</button>`).join('');
  $('#path-list').innerHTML=pathHtml;
- $('#doc-title').textContent=concept.title;document.title=concept.title+' · A-haPath';$('#subject-label').textContent=book.topics.find(t=>t.conceptIds.includes(concept.id))?.name||book.title;
+ $('#doc-title').textContent=concept.title;document.title=concept.title+' · A-haPath';$('#subject-label').textContent=(book.topics.find(t=>t.conceptIds.includes(concept.id))?.name||book.title).split(' · ')[0];
  const parts=concept.body.split(/\n\s*\n/).filter(Boolean);let paragraphs=parts;
  if(parts.length===1){const sentences=concept.body.match(/[^.!?]+[.!?]+(?:\s|$)|[^.!?]+$/g)||[concept.body];paragraphs=[];for(let i=0;i<sentences.length;i+=2)paragraphs.push(sentences.slice(i,i+2).join(' '));}
  const objectives=book.objectives.filter(o=>o.appliedFactIds.some(id=>concept.factIds.includes(id)));
  const goals=objectives.length?objectives:[{skill:'Explain',content:concept.title}];
  const outgoing=book.connectors.filter(e=>e.sourceConceptId===concept.id);
- $('#concept-content').innerHTML=`<h1>${esc(concept.title)}</h1><div class="passage" id="passage">${paragraphs.map((p,i)=>`<p>${passageText(p.trim())}${resourcePills(i)}</p>${inlineFacts(p)}${inlineWidget(p)}`).join('')}</div><section class="after goals"><h2>What this prepares you to do</h2>${goals.map(o=>`<p class="learning-objective"><b>${esc(o.skill)}.</b> ${esc(o.content)}</p>`).join('')}</section><section class="after next-questions"><h2>What are you wondering next?</h2>${outgoing.map(e=>`<button class="question" data-edge="${esc(e.id)}"><strong>${esc(e.question)}</strong><small>${esc(book.concepts.find(c=>c.id===e.destinationConceptId).title)}</small></button>`).join('')}</section>`;
+ $('#concept-content').innerHTML=`<h1>${esc(concept.title)}</h1><div class="passage" id="passage">${paragraphs.map(p=>`<p>${passageText(p.trim())}</p>${inlineFacts(p)}${inlineWidget(p)}`).join('')}</div><section class="next-questions"><h2>Next</h2>${outgoing.map(e=>`<button class="question" data-edge="${esc(e.id)}"><strong>${esc(e.question)}</strong></button>`).join('')}</section><section class="more-about"><details><summary>Goals</summary>${goals.map(o=>`<p><b>${esc(o.skill)}.</b> ${esc(o.content)}</p>`).join('')}</details>${sourceList(concept)}</section>`;
  stopHeart();
- const questions=$('.next-questions');
  if(!mapMode && book.id==='cv-mechanics' && !['return','pulse'].includes(concept.id)){
    const host=document.createElement('div');
    $('#passage').after(host);
    stopHeart=mountHeart(host);
  }
- const knowledge=document.createElement('section');
- knowledge.className='after knowledge';
- const related=cs=>cs.map(c=>`<button data-concept="${esc(c.id)}">${esc(c.title)} ↗</button>`).join('');
+ const related=cs=>cs.map(c=>`<button data-concept="${esc(c.id)}">${esc(c.title)}</button>`).join('');
  const pre=book.concepts.filter(c=>concept.prerequisiteConceptIds?.includes(c.id));
  const source=f=>/^https?:/.test(f.provenance)?`<a href="${esc(f.provenance)}" target="_blank" rel="noreferrer">Source ↗</a>`:esc(f.provenance);
  const facts=book.facts.filter(f=>concept.factIds.includes(f.id));
  const connection=book.principles.filter(p=>p.conceptIds.includes(concept.id));
- knowledge.innerHTML=`<h3>Facts behind this idea</h3>${facts.map(f=>{
- const others=book.concepts.filter(c=>c!==concept&&c.factIds.includes(f.id));
- return `<details><summary>${esc(f.statement)}</summary><b>${f.kind==='axiom'?'Axiom':'Atomic knowledge'}</b><p>Assumptions · ${esc(f.assumptions.join(' '))}</p>${source(f)}${others.length?'<p>Also used in</p>'+related(others):''}</details>`
- }).join('')}${connection.map(p=>'<h3>Principle</h3><p>'+esc(p.statement)+'</p>').join('')}
- ${pre.length?'<h3>Revisit a foundation</h3>'+related(pre):''}
- ${book.id==='cv-mechanics'?'<h3>Apply it</h3><a class="try" href="/lab.html#'+(['return','pulse'].includes(concept.id)?'return':concept.id==='transfer'?'transfer':'lesson')+'">Open the '+(['return','pulse'].includes(concept.id)?'flow curves':'prediction lab')+' →</a>':''}`;
- questions.before(knowledge);
+ $('.more-about').insertAdjacentHTML('beforeend',`${facts.length||connection.length?`<details><summary>Facts</summary>${facts.map(f=>{
+   const others=book.concepts.filter(c=>c!==concept&&c.factIds.includes(f.id));
+   return `<details><summary>${esc(f.statement)}</summary><p>${f.kind==='axiom'?'Axiom':'Atomic knowledge'}. ${esc(f.assumptions.join(' '))}</p><p>${source(f)}</p>${related(others)}</details>`;
+ }).join('')}${connection.map(p=>`<p>${esc(p.statement)}</p>`).join('')}</details>`:''}${pre.length?`<details><summary>Builds on</summary>${related(pre)}</details>`:''}`);
+ if(book.id==='cv-mechanics'){
+   const flow=['return','pulse'].includes(concept.id);
+   $('.more-about').insertAdjacentHTML('beforebegin',`<a class="try" href="/lab.html#${flow?'return':concept.id==='transfer'?'transfer':'lesson'}">${flow?'Flow curves':'Prediction lab'}</a>`);
+ }
  mountWidgets();
- $('#resources').innerHTML=book.resources.filter(r=>book.concepts.some(c=>(state.journeys[book.id]??[]).some(step=>step.conceptId===c.id)&&c.resourceIds.includes(r.id))).map(r=>`<div class="resource">${r.url&&/^https?:/.test(r.url)?`<a href="${esc(r.url)}" target="_blank" rel="noopener noreferrer">${esc(r.label)} ↗</a>`:esc(r.label)}<small>${esc(r.kind)}${r.url?'':' · awaiting educator resource'}</small></div>`).join('')||'<p>Educator-selected resources will appear here.</p>';
- $('#objectives').innerHTML=book.objectives.filter(o=>o.appliedFactIds.some(f=>concept.factIds.includes(f))).map(o=>`<div class="objective"><strong>${esc(o.skill)}</strong><p>${esc(o.content)}</p>${book.tools.filter(t=>o.requiredToolIds.includes(t.id)).map(t=>`<details class="tool"><summary>${esc(t.name)}</summary><p>${esc(t.description)}</p></details>`).join('')}</div>`).join('')||'<p>Practice and tools will build on this foundation.</p>';
- renderNotes();const covered=seen.size||new Set((state.journeys[book.id]??[]).map(s=>s.conceptId)).size;$('#journey-count').textContent=`${covered} of ${book.concepts.length} concepts explored · ${Math.round(covered/book.concepts.length*100)}%`;$('#go-back').disabled=prior.length===0;graph.select(concept.id,state.journeys[book.id]??[]);
+ $('#resources').innerHTML=book.resources.filter(r=>book.concepts.some(c=>(state.journeys[book.id]??[]).some(step=>step.conceptId===c.id)&&c.resourceIds.includes(r.id))).map(r=>`<div class="resource">${r.url&&/^https?:/.test(r.url)?`<a href="${esc(r.url)}" target="_blank" rel="noopener noreferrer">${esc(r.label)} ↗</a>`:esc(r.label)}</div>`).join('')||'<p>None yet</p>';
+ $('#objectives').innerHTML=book.objectives.filter(o=>o.appliedFactIds.some(f=>concept.factIds.includes(f))).map(o=>`<div class="objective"><strong>${esc(o.skill)}</strong><p>${esc(o.content)}</p>${book.tools.filter(t=>o.requiredToolIds.includes(t.id)).map(t=>`<details class="tool"><summary>${esc(t.name)}</summary><p>${esc(t.description)}</p></details>`).join('')}</div>`).join('')||'<p>None yet</p>';
+ renderNotes();const covered=seen.size||new Set((state.journeys[book.id]??[]).map(s=>s.conceptId)).size;$('#journey-count').textContent=`${covered} of ${book.concepts.length} explored`;$('#go-back').disabled=prior.length===0;graph.select(concept.id,state.journeys[book.id]??[]);
 
  $('#map-edge-list').innerHTML=book.connectors.map(e=>`<button data-edge-preview="${esc(e.id)}">${esc(e.question)}</button>`).join('');
  $('#reader').scrollTop=0;if(!mapMode)window.scrollTo(0,0);
 }
-function renderNotes(){const notes=state.notes.filter(n=>n.bookId===book.id&&n.conceptId===concept.id);$('#note-count').textContent=notes.length;$('#saved-notes').innerHTML=notes.map(n=>`<div class="note-card"><blockquote>${esc(n.quote)}</blockquote><p>${esc(n.text)}</p></div>`).join('')||'<p>No notes for this concept yet.</p>';restoreHighlights(notes);}
+function renderNotes(){const notes=state.notes.filter(n=>n.bookId===book.id&&n.conceptId===concept.id);$('#note-count').textContent=notes.length;$('#saved-notes').innerHTML=notes.map(n=>`<div class="note-card"><blockquote>${esc(n.quote)}</blockquote><p>${esc(n.text)}</p></div>`).join('')||'<p>None yet</p>';restoreHighlights(notes);}
 function restoreHighlights(notes){
  const root=$('#passage');if(!root)return;
  for(const mark of root.querySelectorAll('mark'))mark.replaceWith(...mark.childNodes);root.normalize();
@@ -135,9 +133,9 @@ $('#go-back').onclick=()=>{closeMenus();const id=prior.pop();if(id)navigate(id,u
 function showSelection(){const s=getSelection(),passage=$('#passage');if(!s||s.isCollapsed||!passage?.contains(s.anchorNode)||!passage.contains(s.focusNode)){hideSelection();return;}quote=s.toString().trim();if(!quote){hideSelection();return;}savedRange=s.getRangeAt(0).cloneRange();const r=savedRange.getBoundingClientRect();const toolbar=$('#selection-tools');toolbar.hidden=false;const width=toolbar.getBoundingClientRect().width;toolbar.style.left=Math.max(8,Math.min(innerWidth-width-8,r.left+r.width/2-width/2))+'px';toolbar.style.top=Math.max(8,r.top-48)+'px';}
 document.addEventListener('pointerup',e=>{if(e.target.closest('.selection-tools,#note-floater,#chat-overlay'))return;setTimeout(showSelection,0);});document.addEventListener('keyup',e=>{if(e.key==='Shift'||e.key.startsWith('Arrow'))showSelection();if(e.key==='Escape'){if(closeMenus())return;hideSelection();$('#note-floater').hidden=true;closeChat();}});document.addEventListener('scroll',hideSelection,true);
 $('#selection-note').onpointerdown=e=>e.preventDefault();$('#selection-note').onclick=()=>{resetProfessorComposer();hideSelection();$('#note-input').readOnly=false;$('#save-note').hidden=false;$('#note-quote').textContent=quote;$('#note-floater').hidden=false;$('#note-input').value='';$('#note-status').textContent='';$('#note-input').focus();};$('#close-note').onclick=()=>{$('#note-floater').hidden=true;$('#reader').focus();};
-$('#save-note').onclick=async()=>{const text=$('#note-input').value.trim();if(!text){$('#note-status').textContent='Write a note first.';return;}$('#save-note').disabled=true;try{state=await api('/api/notes',{bookId:book.id,conceptId:concept.id,quote,text});renderNotes();$('#note-floater').hidden=true;status('Note saved on this device.');}catch(error){$('#note-status').textContent=error.message;}finally{$('#save-note').disabled=false;}};
+$('#save-note').onclick=async()=>{const text=$('#note-input').value.trim();if(!text){$('#note-status').textContent='Write a note first.';return;}$('#save-note').disabled=true;try{state=await api('/api/notes',{bookId:book.id,conceptId:concept.id,quote,text});renderNotes();$('#note-floater').hidden=true;status('Saved.');}catch(error){$('#note-status').textContent=error.message;}finally{$('#save-note').disabled=false;}};
 $('#selection-resources').onclick=()=>{hideSelection();setLibrary(true);$('#sources').open=true;$('#sources').scrollIntoView({block:'nearest'});};
-function openChat(selectedQuote=''){quote=selectedQuote;$('#chat-overlay').hidden=false;$('#chat-context-label').textContent=concept.title;$('#chat-quote').textContent=quote;$('#chat-quote').hidden=!quote;$('#chat-messages').innerHTML='<p class="chat-welcome"></p>';chatHistory=[];$('#chat-status').dataset.busy='false';$('#chat-status').textContent=window.__AHA_GEMINI__?'Gemini receives your question and chapter context.':'On-device DistilBERT · first use downloads about 65 MB.';const outgoingQuestions=book.connectors.filter(e=>e.sourceConceptId===concept.id).slice(0,3);$('#chat-suggestions').innerHTML=outgoingQuestions.map(e=>`<button class="suggestion" data-suggested-edge="${esc(e.id)}">${esc(e.question)}</button>`).join('')+(window.__AHA_STATIC__?'':['Explain the foundations','Give me a worked example'].map(s=>`<button class="suggestion">${esc(s)}</button>`).join(''));syncMode();composer.focus();hideSelection();}
+function openChat(selectedQuote=''){quote=selectedQuote;$('#chat-overlay').hidden=false;$('#chat-quote').textContent=quote;$('#chat-quote').hidden=!quote;$('#chat-messages').replaceChildren();chatHistory=[];$('#chat-status').dataset.busy='false';$('#chat-status').textContent=window.__AHA_GEMINI__?'Questions are sent to Gemini.':'The first question downloads 65 MB.';const outgoingQuestions=book.connectors.filter(e=>e.sourceConceptId===concept.id).slice(0,2);$('#chat-suggestions').innerHTML=outgoingQuestions.map(e=>`<button class="suggestion" data-suggested-edge="${esc(e.id)}">${esc(e.question)}</button>`).join('');syncMode();composer.focus();hideSelection();}
 let chatFromNote=false;
 function closeChat(){composer.placeholder='Ask a question…';composer.value='';if(chatFromNote){chatFromNote=false;$('#note-floater').hidden=false;}controller?.abort();$('#chat-overlay').hidden=true;syncMode();(mapMode ? composer : $('#reader')).focus();}
 // Toolbar. The library, menu and search are the same in the map and in a document.
@@ -197,7 +195,7 @@ const composer = $('#map-question'), suggestions = $('#map-suggestions');
 composer.onfocus = () => {
   if (!book || !concept || !$('#chat-overlay').hidden) return;
   suggestions.replaceChildren();
-  for (const edge of book.connectors.filter(e => e.sourceConceptId === concept.id).slice(0,3)) {
+  for (const edge of book.connectors.filter(e => e.sourceConceptId === concept.id).slice(0,2)) {
     const b = document.createElement('button'); b.type='button'; b.textContent=edge.question;
     b.onclick=()=>{composer.value=edge.question;suggestions.hidden=true;composer.focus();};
     suggestions.append(b);
@@ -216,10 +214,10 @@ $('#ask-bar').onsubmit=async e=>{
   if($('#chat-overlay').hidden)openChat();
   $('#chat-suggestions').replaceChildren();
   composer.placeholder='Ask a follow-up…';
-  const messages=$('#chat-messages');messages.querySelector('.chat-welcome')?.remove();const user=document.createElement('div');user.className='chat-message user';user.textContent=question;user.setAttribute('aria-label','You: '+question);messages.append(user);messages.scrollTop=messages.scrollHeight;input.value='';$('#send-chat').disabled=true;const indicator=$('#chat-status');indicator.dataset.busy='true';indicator.textContent=window.__AHA_GEMINI__?'Asking Gemini…':'Preparing your reading model…';controller=new AbortController();const signal=controller.signal;try{const response=window.__AHA_STATIC__&&!window.__AHA_GEMINI__?null:await fetch('/api/ask',{method:'POST',headers:{'Content-Type':'application/json','x-aha-learner':learnerId()},body:JSON.stringify({bookId:book.id,conceptId:concept.id,quote,question,history:chatHistory.slice(-8)}),signal}).catch(error=>{if(signal.aborted)throw error;return null});let result;
+  const messages=$('#chat-messages');const user=document.createElement('div');user.className='chat-message user';user.textContent=question;user.setAttribute('aria-label','You: '+question);messages.append(user);messages.scrollTop=messages.scrollHeight;input.value='';$('#send-chat').disabled=true;const indicator=$('#chat-status');indicator.dataset.busy='true';indicator.textContent=window.__AHA_GEMINI__?'Asking Gemini…':'Reading…';controller=new AbortController();const signal=controller.signal;try{const response=window.__AHA_STATIC__&&!window.__AHA_GEMINI__?null:await fetch('/api/ask',{method:'POST',headers:{'Content-Type':'application/json','x-aha-learner':learnerId()},body:JSON.stringify({bookId:book.id,conceptId:concept.id,quote,question,history:chatHistory.slice(-8)}),signal}).catch(error=>{if(signal.aborted)throw error;return null});let result;
 if(response?.ok){result=await response.json();}
 else if(!response||response.status>=500||[403,404,405,429].includes(response.status)){
-  $('#chat-status').textContent='Loading the on-device reading model. The first download is about 65 MB.';
+  $('#chat-status').textContent='Reading… The first question downloads 65 MB.';
   const {answerFromBook}=await import('/local-qa.js');
   result=await answerFromBook(question,book,concept,signal,message=>{if(!signal.aborted)indicator.textContent=message});
 }else{const error=await response.json();throw new Error(error.error||'Could not get a response.');}const answer=document.createElement('div');answer.className='chat-message';answer.textContent=result.answer;messages.append(answer);
@@ -229,9 +227,12 @@ try {
   entries.push({question,conceptId:concept.id,needsReview:result.needsReview===true,source:result.source||concept.title});
   localStorage.setItem(historyKey,JSON.stringify(entries.slice(-200)));
 } catch {}
-chatHistory.push({role:'user',content:question},{role:'assistant',content:result.answer});if(result.connectorId){const edge=book.connectors.find(e=>e.id===result.connectorId&&e.sourceConceptId===concept.id);if(edge){const button=document.createElement('button');button.className='question';button.textContent=edge.question;button.dataset.edge=edge.id;messages.append(button);}}$('#chat-status').textContent=result.source?'On-device DistilBERT · '+result.source:(result.provider||'AI')+' · '+concept.title;}catch(error){if(error.name!=='AbortError'){$('#chat-status').textContent=error.message;input.value=question;}}finally{if(controller.signal===signal){indicator.dataset.busy='false';$('#send-chat').disabled=false;}messages.scrollTop=messages.scrollHeight;}};
-function resourcePills(index){return book.resources.filter(r=>concept.resourceIds.includes(r.id)).filter((r,i)=>i%Math.max(1,concept.body.split(/\n\s*\n/).length)===index).map(r=>` <span class="inline-resource"><button data-resource="${esc(r.id)}" aria-expanded="false">↗ ${esc(r.label)}</button><span class="resource-expansion" hidden>${esc(r.kind)} · ${r.url?`<a href="${esc(r.url)}" target="_blank" rel="noopener noreferrer">Open resource ↗</a>`:'Awaiting educator-selected resource'}</span></span>`).join('');}
-document.addEventListener('click',e=>{const b=e.target.closest('[data-resource]');if(b){const expanded=b.getAttribute('aria-expanded')==='true';b.setAttribute('aria-expanded',String(!expanded));b.nextElementSibling.hidden=expanded;}});
+chatHistory.push({role:'user',content:question},{role:'assistant',content:result.answer});if(result.connectorId){const edge=book.connectors.find(e=>e.id===result.connectorId&&e.sourceConceptId===concept.id);if(edge){const button=document.createElement('button');button.className='question';button.textContent=edge.question;button.dataset.edge=edge.id;messages.append(button);}}$('#chat-status').textContent=result.source?'From '+result.source:(result.provider||'AI');}catch(error){if(error.name!=='AbortError'){$('#chat-status').textContent=error.message;input.value=question;}}finally{if(controller.signal===signal){indicator.dataset.busy='false';$('#send-chat').disabled=false;}messages.scrollTop=messages.scrollHeight;}};
+function sourceList(c){
+  const items=book.resources.filter(r=>c.resourceIds.includes(r.id));
+  if(!items.length)return '';
+  return `<details><summary>Sources</summary>${items.map(r=>`<p>${/^https?:/.test(r.url||'')?`<a href="${esc(r.url)}" target="_blank" rel="noopener noreferrer">${esc(r.label)} ↗</a>`:esc(r.label)}</p>`).join('')}</details>`;
+}
 function mathText(text){return text.split(/(\$\$[\s\S]+?\$\$|\$[^$]+\$)/g).map(part=>part.startsWith('$')?katex.renderToString(part.slice(part.startsWith('$$')?2:1,part.startsWith('$$')?-2:-1),{displayMode:part.startsWith('$$'),throwOnError:false,trust:false}):esc(part)).join('');}
 
 document.addEventListener('click',e=>{const b=e.target.closest('[data-edge-preview]');if(b){const edge=book.connectors.find(x=>x.id===b.dataset.edgePreview);navigate(edge.sourceConceptId);}});
@@ -246,15 +247,26 @@ function passageText(text){
   const anchor=factAnchors[concept.id];
   if(!anchor || !text.includes(anchor))return mathText(text);
   const at=text.indexOf(anchor);
-  return mathText(text.slice(0,at))+'<span class="fact-highlight">'+mathText(anchor)+'</span>'+mathText(text.slice(at+anchor.length));
+  return mathText(text.slice(0,at))+(factCallouts[concept.id]?'<span class="fact-highlight" role="button" tabindex="0" aria-expanded="false" aria-controls="fact-callout">':'<span>')+mathText(anchor)+'</span>'+mathText(text.slice(at+anchor.length));
 }
 
 function inlineFacts(paragraph){
   if(!paragraph.includes(factAnchors[concept.id]))return '';
   const callout=factCallouts[concept.id];
   if(!callout)return '';
-  return `<aside class="inline-fact-callout" aria-label="Key insight">${esc(callout)}</aside>`;
+  return `<aside class="inline-fact-callout" id="fact-callout" hidden>${esc(callout)}</aside>`;
 }
+
+// An underlined key sentence opens its plain-language version on request.
+function toggleCallout(event){
+  const key=event.target.closest?.('.fact-highlight');
+  if(!key||getSelection()?.toString()||event.target.closest('mark'))return;
+  if(event.type==='keydown'){if(event.key!=='Enter'&&event.key!==' ')return;event.preventDefault();}
+  const callout=$('#fact-callout');callout.hidden=!callout.hidden;
+  key.setAttribute('aria-expanded',String(!callout.hidden));
+}
+document.addEventListener('click',toggleCallout);
+document.addEventListener('keydown',toggleCallout);
 
 // Interactive widget triggers — keyed by concept ID and a substring of the
 // paragraph that should precede the widget.
@@ -277,52 +289,48 @@ function inlineWidget(paragraph){
 
 function secantWidget(){
   return `<div class="widget" id="widget-secant" aria-label="Secant to tangent interactive">
-  <div class="widget-label">Drag the slider to shrink h and watch the secant line become the tangent</div>
+  <div class="widget-label">Secant to tangent</div>
   <div class="widget-canvas-wrap"><canvas id="secant-canvas" width="460" height="240"></canvas></div>
   <div class="widget-controls">
     <label for="secant-h">h = <strong id="secant-h-val">1.000</strong></label>
     <input type="range" id="secant-h" min="1" max="1000" value="1" step="1" aria-label="Interval width h">
-    <span class="widget-output">Slope of secant: <strong id="secant-slope">—</strong></span>
+    <span class="widget-output">Slope: <strong id="secant-slope">—</strong></span>
   </div>
-  <p class="widget-hint">At h = 0.001 the secant has essentially become the tangent line at a = 1.</p>
 </div>`;
 }
 
 function diffusionWidget(){
   return `<div class="widget" id="widget-diffusion" aria-label="Diffusion particle simulation">
-  <div class="widget-label">Random motion — watch net flow emerge without any pump</div>
+  <div class="widget-label">Diffusion</div>
   <div class="widget-canvas-wrap"><canvas id="diffusion-canvas" width="460" height="200"></canvas></div>
   <div class="widget-controls">
     <button id="diffusion-reset" type="button">Reset</button>
     <span class="widget-output">Left: <strong id="diff-left">—</strong> &nbsp; Right: <strong id="diff-right">—</strong></span>
   </div>
-  <p class="widget-hint">Each molecule moves randomly. Because more start on the left, more cross rightward on any given tick — that imbalance is diffusion.</p>
 </div>`;
 }
 
 function speedometerWidget(){
   return `<div class="widget" id="widget-speedometer" aria-label="Instantaneous speed interactive">
-  <div class="widget-label">Your position over time: <em>f(t) = t²</em> — where is the speedometer pointing?</div>
+  <div class="widget-label">Speed at one instant, <em>f(t) = t²</em></div>
   <div class="widget-canvas-wrap"><canvas id="speed-canvas" width="460" height="220"></canvas></div>
   <div class="widget-controls">
     <label for="speed-t">t = <strong id="speed-t-val">1.5</strong> s</label>
     <input type="range" id="speed-t" min="10" max="30" value="15" step="1" aria-label="Time t">
-    <span class="widget-output">Instantaneous speed: <strong id="speed-val">—</strong> m/s</span>
+    <span class="widget-output">Speed: <strong id="speed-val">—</strong> m/s</span>
   </div>
-  <p class="widget-hint">The slope of the tangent at any point equals 2t — the derivative of t².</p>
 </div>`;
 }
 
 function odcWidget(){
   return `<div class="widget" id="widget-odc" aria-label="Oxygen-haemoglobin dissociation curve">
-  <div class="widget-label">Oxygen–haemoglobin dissociation curve — cooperative binding creates the S-shape</div>
+  <div class="widget-label">Oxygen–haemoglobin dissociation curve</div>
   <div class="widget-canvas-wrap"><canvas id="odc-canvas" width="460" height="220"></canvas></div>
   <div class="widget-controls">
     <label for="odc-po2">pO₂ = <strong id="odc-po2-val">100</strong> mmHg</label>
     <input type="range" id="odc-po2" min="0" max="150" value="100" step="1" aria-label="Oxygen partial pressure">
     <span class="widget-output">Saturation: <strong id="odc-sat">—</strong>%</span>
   </div>
-  <p class="widget-hint">Drag the slider from 40 mmHg (arriving venous blood) to 100 mmHg (alveoli) and see how saturation climbs steeply, then levels off.</p>
 </div>`;
 }
 
@@ -589,7 +597,7 @@ $('#send-professor-question').onclick=()=>{
     const key='ahaPath:professor-question:'+book.id+':'+crypto.randomUUID();
     localStorage.setItem(key,JSON.stringify({question,conceptId:concept.id,quote:$('#note-quote').textContent,time:Date.now()}));
     resetProfessorComposer();
-    $('#note-status').textContent='Question sent to the professor studio on this browser.';
+    $('#note-status').textContent='Sent.';
   }catch{$('#note-status').textContent='Could not save the question on this device.'}
 };
 $('#note-ai').onclick=()=>{
