@@ -5,3 +5,12 @@ Licensed under the Apache License, Version 2.0. See LICENSE.
 
 Third-party dependencies retain their own licenses. The project links to OpenStax
 resources; those resources are not redistributed or relicensed here.
+
+Heart geometry (preview/heart.bin) — BodyParts3D, © The Database Center for
+Life Science licensed under Creative Commons Attribution 4.0 International.
+https://dbarchive.biosciencedbc.jp/en/bodyparts3d/lic.html
+https://creativecommons.org/licenses/by/4.0/
+Version 4.3 OBJ files via https://github.com/olivercase/body_parts_3d_api
+Selected FJ identifiers in scripts/pack-heart.py. Cropped, transformed and
+quantized for the web. Colors and animated deformations by A-haPath.
+No endorsement by the original creators is implied.

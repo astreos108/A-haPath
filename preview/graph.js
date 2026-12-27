@@ -1,9 +1,9 @@
 // 3-D floating skill tree.
 // Three.js camera projects the same 3-D coordinates in every browser;
-// SVG keeps gradient arrowhead edges and the student route crisp at any DPR.
+// SVG keeps arrowhead edges and the student route crisp at any DPR.
 // Nodes are DOM buttons — hover/focus shows a tooltip; dragging a node moves it.
 // The student route (chronological visits, including revisits) is a black SVG
-// polyline distinct from the gradient prerequisite edges.
+// polyline shown in place of the prerequisite edges.
 // Satisfies the synchronous createGraph(canvas, labels, onChoose, onBackground) API.
 import { Vector3, PerspectiveCamera, Plane, Raycaster, Vector2 } from '/vendor/three.module.js';
 
@@ -12,12 +12,6 @@ function el(tag, attrs = {}) {
   const e = document.createElementNS(NS, tag);
   for (const [k, v] of Object.entries(attrs)) e.setAttribute(k, v);
   return e;
-}
-
-// Orange (#f97316) → Purple (#7c3aed) gradient across depth levels
-const PALETTE = ['#f97316','#e96040','#d44f70','#b84b96','#9846b2','#7c3aed'];
-function nodeColor(level, max) {
-  return PALETTE[Math.min(PALETTE.length - 1, max > 0 ? Math.round(level / max * (PALETTE.length - 1)) : 0)];
 }
 
 function buildLevels(concepts) {
@@ -34,11 +28,14 @@ function buildLevels(concepts) {
 
 export function createGraph(canvas, labels, onChoose, onBackground) {
   const stage = canvas.parentElement;
-  canvas.hidden = true;
+  canvas.hidden=true;
 
-  // SVG layer: gradient prerequisite edges + black route overlay
+  // SVG layer: prerequisite edges + black route overlay
   const svg = el('svg', { class: 'tree-links', 'aria-hidden': 'true' });
   const defs = el('defs'), wires = el('g');
+  const arrowhead = el('marker', { id: 'tree-arrowhead', viewBox: '0 0 10 10', refX: 9, refY: 5, markerWidth: 8, markerHeight: 8, markerUnits: 'userSpaceOnUse', orient: 'auto' });
+  arrowhead.append(el('path', { class: 'tree-link-head', d: 'M2 1.5 L9 5 L2 8.5' }));
+  defs.append(arrowhead);
   // Route: a polyline for the path, plus a <g> of step dots for revisits
   const travel = el('g', {class:'travel-arrows'});
   let transitions=[];
@@ -51,7 +48,7 @@ export function createGraph(canvas, labels, onChoose, onBackground) {
   // Heading and legend
   const heading = document.createElement('div');
   heading.className = 'tree-heading';
-  heading.innerHTML = '<span></span><strong></strong><small>Drag to orbit · scroll to zoom · select a node to read</small>';
+  heading.innerHTML = '<strong></strong>';
 
   const legend = document.createElement('div');
   legend.className = 'tree-legend';
@@ -67,10 +64,9 @@ export function createGraph(canvas, labels, onChoose, onBackground) {
     wires.style.display=showPath?'none':'';
     travel.style.display=showPath?'':'none';
     caption.replaceChildren();
-    if(showPath && !route.length)caption.textContent='Open a concept to start your path.';
-    else {
-      const ramp=document.createElement('i');ramp.className='depth-ramp';
-      caption.append(showPath?'First discovery':'Starting concept',ramp,showPath?'Latest discovery':'Final concept');
+    if(showPath)caption.textContent=route.length?'':'Nothing opened yet';
+    else for(const [state,text] of [['','Not opened'],['is-visited','Explored'],['is-visited is-current','You are here']]){
+      const key=document.createElement('i');key.className='map-key '+state;caption.append(key,text);
     }
     render();
   }
@@ -99,13 +95,13 @@ export function createGraph(canvas, labels, onChoose, onBackground) {
   // Map area: exclude sidebar and bottom bar; handle mobile collapse (<= 150px wide map)
   function fit() {
     const mobile = innerWidth <= 800;
-    const left = mobile ? 20 : 274;
-    const bottom = mobile ? 130 : 142;
-    const topMin = mobile ? 210 : 178;
+    const left = mobile ? 20 : document.body.classList.contains('library-expanded') ? 322 : 60;
+    const bottom = mobile ? 200 : 210;
+    const topMin = mobile ? 195 : 178;
     const top = Math.max(topMin, mode ? (heading.getBoundingClientRect().bottom + 14) : 0);
     area = {
       x: left, y: top,
-      w: Math.max(90, innerWidth - left - (mobile ? 16 : 32)),
+      w: Math.max(90, innerWidth - left - (mobile ? 16 : 60)),
       h: Math.max(100, innerHeight - top - bottom)
     };
     camera.aspect = area.w / area.h;
@@ -149,13 +145,37 @@ export function createGraph(canvas, labels, onChoose, onBackground) {
       node.el.style.setProperty('--depth-scale', scale);
       node.el.style.zIndex = Math.round(10000 - depth);
       p.project(camera);
-      node.x = area.x + (p.x + 1) * area.w / 2;
+      const spread=mode&&innerWidth>800 ? Math.min(2, Math.max(1, area.w/(1.32*area.h))) : 1;
+      node.x = area.x + (p.x*spread + 1) * area.w / 2;
       node.y = area.y + (1 - p.y) * area.h / 2;
       node.el.style.left = node.x + 'px';
       node.el.style.top  = node.y + 'px';
     }
+    // Keep neighboring projected targets selectable as depth changes.
+    if(mode){
+      const mobile=innerWidth<=800;
+      const gap=mobile?Math.min(90,Math.max(57,area.w/4.8)):Math.min(125,Math.max(86,area.w/9));
+      for(let pass=0;pass<5;pass++){
+        if(!drag && zoom===1)for(const n of nodes){
+          const pad=mobile?24:45;
+          n.x=Math.max(area.x+pad,Math.min(area.x+area.w-pad,n.x));
+          n.y=Math.max(area.y,Math.min(area.y+area.h,n.y));
+        }
+        for(let i=0;i<nodes.length;i++)for(let j=0;j<i;j++){
+          const a=nodes[i],b=nodes[j],dx=b.x-a.x,dy=b.y-a.y;
+          const dist=Math.hypot(dx,dy);
+          if(dist>=gap||!dist)continue;
+          const offset=(gap-dist)/(2*dist);
+          if(drag?.node!==a){a.x-=dx*offset;a.y-=dy*offset}
+          if(drag?.node!==b){b.x+=dx*offset;b.y+=dy*offset}
+        }
+      }
+      for(const n of nodes){
+        n.el.style.left=n.x+'px';n.el.style.top=n.y+'px';
+      }
+    }
     // Update prerequisite edges
-    for (const { from: a, to: b, path, hit, gradient, bend } of links) {
+    for (const { from: a, to: b, path, hit, bend } of links) {
       const dx = b.x - a.x, dy = b.y - a.y, len = Math.hypot(dx, dy) || 1;
       const cx = (a.x + b.x) / 2 - (dy / len) * bend;
       const cy = (a.y + b.y) / 2 + (dx / len) * bend;
@@ -165,8 +185,6 @@ export function createGraph(canvas, labels, onChoose, onBackground) {
       const startLen = Math.hypot(cx-a.x,cy-a.y) || 1;
       const d = `M${a.x+(cx-a.x)*a.clearance/startLen} ${a.y+(cy-a.y)*a.clearance/startLen} Q${cx} ${cy} ${tx} ${ty}`;
       path.setAttribute('d', d); hit.setAttribute('d', d);
-      gradient.setAttribute('x1', a.x); gradient.setAttribute('y1', a.y);
-      gradient.setAttribute('x2', b.x); gradient.setAttribute('y2', b.y);
     }
     // Update route overlay — polyline + step dots (revisits shown as larger dots)
     if(!pathMode)return;
@@ -195,7 +213,7 @@ export function createGraph(canvas, labels, onChoose, onBackground) {
   }
 
   function load(book) {
-    labels.replaceChildren(); defs.replaceChildren(); wires.replaceChildren();
+    labels.replaceChildren(); wires.replaceChildren();
     travel.replaceChildren();transitions=[];
     pathMode=false;nodes = []; links = []; route = []; byId = new Map();
     yaw = 0.24; pitch = 0.11; zoom = 1;
@@ -222,7 +240,6 @@ export function createGraph(canvas, labels, onChoose, onBackground) {
       const level = levels.get(c.id), row = rows.get(c.id) || 0;
       // Terminal: has no children (nothing lists this concept as prerequisite after level 0)
       const isTerminal = level > 0 && !parents.has(c.id);
-      const color = nodeColor(isTerminal ? max : level, max);
       // 3-D position: X = level, Y = row (spread), Z = sinusoidal stagger for depth
       const base = new Vector3(
         (level - max / 2) * 170,
@@ -231,31 +248,16 @@ export function createGraph(canvas, labels, onChoose, onBackground) {
       );
       const el2 = document.createElement('button');
       el2.type = 'button';
-      el2.className = 'tree-concept orb';
+      el2.className = 'orb';
       el2.setAttribute('aria-label', c.title);
-      // Dot (hidden by CSS; visual sphere comes from ::before on .orb)
-      const dot = document.createElement('span');
-      dot.className = 'tree-concept-dot';
-      dot.setAttribute('aria-hidden', 'true');
-      dot.style.setProperty('--node-color', color);
-      // Caption (hidden by CSS overlay; shown in tooltip on hover/focus)
       const caption = document.createElement('span');
       caption.className = 'tree-node-caption';
       caption.textContent = c.title;
-      el2.append(dot, caption);
-      // Set orb color CSS variable
-      el2.style.setProperty('--orb', color);
-      // Terminal nodes get a slightly larger orb
-      if (isTerminal) el2.classList.add('is-terminal');
+      el2.append(caption);
 
-      const node = { id: c.id, concept: c, level, isTerminal, base, pos: base.clone(), color, el: el2, x: 0, y: 0 };
+      const node = { id: c.id, concept: c, level, isTerminal, base, pos: base.clone(), el: el2, x: 0, y: 0 };
       nodes.push(node); byId.set(c.id, node);
 
-      const info = e => { const box = el2.getBoundingClientRect(); showTip(c.title, c.body.split(/(?<=[.!?]) /)[0], e.clientX || box.right, e.clientY || box.bottom); };
-      el2.onpointerenter = e => { if (!drag) info(e); };
-      el2.onpointerleave = hideTip;
-      el2.onfocus = info;
-      el2.onblur = hideTip;
       el2.onclick = e => { e.stopPropagation(); if (!suppress || !e.detail) onChoose(c.id); suppress = false; };
       el2.onpointerdown = e => startDrag(e, node);
       labels.append(el2);
@@ -265,26 +267,16 @@ export function createGraph(canvas, labels, onChoose, onBackground) {
     for (const b of nodes) {
       for (const id of b.concept.prerequisiteConceptIds || []) {
         const a = byId.get(id); if (!a) continue;
-        const i = links.length, gid = 'wg-' + i, mid = 'wa-' + i;
-        const grad = el('linearGradient', { id: gid, gradientUnits: 'userSpaceOnUse' });
-        grad.append(
-          el('stop', { offset: '0%', 'stop-color': a.color }),
-          el('stop', { offset: '100%', 'stop-color': b.color })
-        );
-        const marker = el('marker', { id: mid, viewBox: '0 0 10 10', refX: 9, refY: 5, markerWidth: 6, markerHeight: 6, orient: 'auto' });
-        marker.append(el('path', { d: 'M1 1 L9 5 L1 9', fill: 'none', stroke: b.color, 'stroke-width': 1.6 }));
-        defs.append(grad, marker);
-        const path = el('path', { fill: 'none', stroke: 'url(#' + gid + ')', 'stroke-width': 2, 'marker-end': 'url(#' + mid + ')' });
+        const path = el('path', { class: 'tree-link', 'marker-end': 'url(#tree-arrowhead)' });
         const hit = el('path', { class: 'tree-link-hit' });
         const question = book.connectors.find(e => e.sourceConceptId === a.id && e.destinationConceptId === b.id)?.question;
         hit.onpointermove = e => { if (!drag) showTip(question ? 'Connection question' : 'Prerequisite', question || a.concept.title + ' prepares you for ' + b.concept.title + '.', e.clientX, e.clientY); };
         hit.onpointerleave = hideTip;
         wires.append(path, hit);
-        links.push({ from: a, to: b, path, hit, gradient: grad, bend: b.level - a.level > 1 ? 72 : -16 });
+        links.push({ from: a, to: b, path, hit, bend: b.level - a.level > 1 ? 72 : -16 });
       }
     }
 
-    heading.firstElementChild.textContent = (book.id.startsWith('bio') ? 'Biology' : 'Mathematics') + ' / Concept Map';
     heading.querySelector('strong').textContent = book.title;
     fit(); refresh();
   }
@@ -336,6 +328,7 @@ export function createGraph(canvas, labels, onChoose, onBackground) {
 
   return {
     load,
+    fit,
 
     select(id, steps) {
       selected=id;route=steps;

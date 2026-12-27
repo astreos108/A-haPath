@@ -13,7 +13,7 @@ npm run preview
 
 Open http://localhost:4173, including in T3’s side browser.
 
-Student sign-in is **student / explore**. Open Biology or Mathematics, hover or focus a dot to inspect a concept, and select it to read. Orange dots mark starting ideas and purple dots mark terminal concepts. Gradient arrows show prerequisites. The black line follows the learner’s actual visits. Drag empty space to rotate, drag a dot to move it, or pause the motion.
+Student sign-in is **student / explore**. Open Biology or Mathematics and select a dot to read that concept. The toolbar opens the library, the map, Ask and search (Cmd/Ctrl+K). Hollow dots are unopened, filled dots are explored, and a ring marks where you are. Arrows show prerequisites. **Your path** numbers concepts in the order you discovered them. Drag empty space to rotate, drag a dot to move it, or pause the motion.
 
 ## Ask a question
 
@@ -44,7 +44,7 @@ Apache-2.0. See [LICENSE](LICENSE) and [NOTICE](NOTICE). External learning resou
 
 ## Professor studio demo
 
-Sign in as **professor / studio** at `/classroom.html` to inspect five fictional students across biology and mathematics. The prerequisite skill trees distinguish concepts explored from understanding demonstrated. The professor role can draft a topic, add concept narratives, prerequisites, guiding questions, and source links, then preview the result as a student. Drafts remain in this browser's local storage; the sample student states are illustrative, not live assessment data. Content requires educator review before classroom use.
+Sign in as **professor / studio** at `/classroom.html` to inspect five fictional students across biology and mathematics. **Students**, **Questions** and **Build** are separate views. The prerequisite trees distinguish concepts explored from understanding demonstrated. The professor role can draft a topic, add concept narratives, prerequisites, guiding questions, and source links, then preview the result as a student. Drafts remain in this browser's local storage; the sample student states are illustrative, not live assessment data. Content requires educator review before classroom use.
 
 ### Hosted Gemini questions
 

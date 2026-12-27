@@ -75,3 +75,15 @@ Codex expanded the student graph into depth-separated branches with automatic ca
 Codex added a chapter-level prerequisite map beside a short teaching goal and separated professor-directed questions from the AI chat log. Students can compose a question from a note and explicitly share the question and quoted passage with the same-browser professor studio.
 
 Codex separated prerequisite and chronological route views, added numbered visits and chronological gray arrows, implemented an optional Gemini free-tier integration with shared quotas, and connected browser-model status to download and inference events.
+
+## Claude Code — black and white pass (2026-12-26)
+
+At Prasanjit's request, Claude Code removed color from every page and rebuilt the open concept as a plain document modeled on a native Mac reader screenshot: off-white page, 600px text column, floating pill toolbar, text fading at the edges. It rewrote `preview/render.ts` and `preview/styles.css`, and restyled the map, library, notes, Ask, figures, heart study, lab, professor studio and sign-in. New: one toolbar for map and document, concept search, and filled or hollow map dots for explored or unopened. Removed: the Lorenz backdrop, depth colors, and closing a concept by clicking beside it. Learning goals moved below the text. Content, storage and workflows are unchanged. The heart's reference colors remain in `preview/heart-model.js`; `tone()` renders them as grays.
+
+Verification: type check, 103 tests and the static build passed. Chromium exercised the pages at 1440px and 390px.
+
+## Claude Code — less copy, calmer Professor studio (2026-12-26)
+
+At Prasanjit's request, Claude Code split the professor studio into Students, Questions and Build, removed the duplicate chapter map and the per-concept step numbers, and hid optional fields until they apply. Starting a new draft now asks before discarding one. Across the app it removed hints, captions and explanatory lines. In a concept, the plain-language callout opens from its underlined sentence, and goals, sources and facts are collapsed below the next questions. "Draft" remains on unreviewed content, and the model credit stays on the heart.
+
+Verification: type check, 103 tests and the static build passed. Chromium exercised the reader, studio and lab.

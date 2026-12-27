@@ -11,135 +11,90 @@
 <body>
 <a class="skip" href="#main">Skip to content</a>
 
-<header class="site-head">
-  <a class="brand" href="/">◌ A-haPath</a>
-  <span class="studio-label">Professor studio<small>interactive demo</small></span>
-  <nav aria-label="Views">
-    <button id="professor-tab" aria-current="page" type="button">Professor</button>
-    <button id="student-tab" type="button">Student preview</button>
-    <a href="/">Student textbook ↗</a>
+<header class="toolbar">
+  <div class="toolbar-side"><a class="pill home" href="/library.html">A-haPath</a></div>
+  <nav class="pill" aria-label="Views">
+    <button id="students-tab" type="button" aria-current="page">Students</button>
+    <button id="questions-tab" type="button">Questions <span id="question-count"></span></button>
+    <button id="build-tab" type="button">Build</button>
   </nav>
+  <div class="toolbar-side toolbar-end">
+    <div class="pill" id="subject-switch" role="group" aria-label="Subject">
+      <button id="biology-tab" type="button" aria-pressed="true">Biology</button>
+      <button id="mathematics-tab" type="button" aria-pressed="false">Mathematics</button>
+    </div>
+    <div class="pill" id="build-actions" hidden>
+      <button id="reset-draft" type="button">New</button>
+      <button id="preview-draft" type="button">Preview</button>
+    </div>
+  </div>
 </header>
 
 <main id="main">
 
-  <!-- ── PROFESSOR VIEW ─────────────────────────────────────── -->
-  <section id="professor-view">
-
-    <div class="page-rule">
-      <div class="page-rule__left">
-        <p class="kicker">OBSERVE · RESPOND</p>
-        <h1 class="page-title">See how each student builds an idea.</h1>
-        <p class="page-sub">Exploration and demonstrated understanding are shown separately. Traversal order is numbered.</p>
-      </div>
-      <div class="page-rule__right">
-        <div class="segmented" role="group" aria-label="Subject">
-          <button id="biology-tab" type="button" aria-pressed="true">Biology</button>
-          <button id="mathematics-tab" type="button" aria-pressed="false">Mathematics</button>
-        </div>
-      </div>
+  <section id="students-view" class="split students">
+    <aside aria-label="Students">
+      <h2 class="label">Sample students</h2>
+      <div id="student-list" class="roster"></div>
+    </aside>
+    <div>
+      <h1 id="student-name"></h1>
+      <div id="skill-tree" class="skill-tree" aria-label="Concepts and prerequisites" role="list"></div>
+      <dl class="legend">
+        <div><dt data-state="demonstrated"></dt><dd>Demonstrated</dd></div>
+        <div><dt data-state="explored"></dt><dd>Explored</dd></div>
+        <div><dt data-state="ready"></dt><dd>Not started</dd></div>
+      </dl>
+      <p id="node-detail" aria-live="polite"></p>
+      <details><summary>Visits</summary><ol id="visits"></ol></details>
     </div>
+  </section>
 
-    <!-- classroom grid: roster + tree -->
-    <section class="chapter-review"><div><small>Current chapter</small><h2 id="review-chapter"></h2><p id="review-passage"></p><details id="review-questions"><summary>Questions for the professor</summary><ul></ul></details></div><div><small>Chapter map</small><div id="chapter-map" class="skill-tree" aria-label="Chapter prerequisite map"></div><output id="chapter-focus"></output></div></section>
-    <div class="classroom-grid">
+  <section id="questions-view" class="preview" hidden>
+    <h1>Questions</h1>
+    <ul id="questions"></ul>
+  </section>
 
-      <aside class="panel roster-panel" aria-label="Student roster">
-        <h2 class="panel-label">Students <span id="student-count" class="count-badge"></span></h2>
-        <div id="student-list" class="roster"></div>
-        <p class="panel-footnote">Fictional examples. No real student data.</p>
-      </aside>
-
-      <section class="panel tree-panel" aria-labelledby="tree-title-label">
-        <div class="tree-panel__head">
-          <div>
-            <p class="kicker" id="tree-subject-label"></p>
-            <h2 class="tree-title" id="tree-title-label"></h2>
-            <p class="tree-summary" id="tree-summary-text"></p>
-          </div>
-          <dl class="legend">
-            <dt class="legend__dot legend__dot--demonstrated"></dt><dd>Demonstrated</dd>
-            <dt class="legend__dot legend__dot--explored"></dt><dd>Explored</dd>
-            <dt class="legend__dot legend__dot--ready"></dt><dd>Ready</dd>
-            <dt class="legend__dot legend__dot--locked"></dt><dd>Locked</dd>
-          </dl>
-        </div>
-        <details><summary>Visit history</summary><div class="traversal-steps" id="traversal-steps" aria-label="Traversal order"></div></details>
-        <div id="skill-tree" class="skill-tree" aria-label="Prerequisite skill tree" role="list"></div>
-        <div id="node-detail" class="node-detail" aria-live="polite">Select a concept to inspect the evidence.</div>
-      </section>
-
-    </div><!-- /classroom-grid -->
-
-    <!-- ── EDITOR SECTION ───────────────────────────────────── -->
-    <div class="section-divider">
-      <div class="section-divider__rule"></div>
-      <h2 class="section-divider__title">Build a question-led textbook</h2>
-      <button id="reset-draft" type="button" class="btn-ghost">Start a new map</button>
-    </div>
-    <p class="editor-sub">Start with a topic, then add concepts, prerequisites, and the question that moves a student forward.</p>
-
-    <div class="author-grid">
-
-      <form id="map-form" class="panel" action="#" method="post" aria-labelledby="form-title">
-        <h3 id="form-title" class="form-step">1 · Name the learning problem</h3>
-        <label for="map-topic">Topic or case *</label>
-        <input id="map-topic" name="topic" required maxlength="100" placeholder="Why does oxygen leave blood in active muscle?">
-        <label for="map-subject">Subject *</label>
-        <select id="map-subject" name="subject">
+  <section id="build-view" class="split build" hidden>
+    <form id="map-form" action="#" method="post" aria-label="Add a concept">
+      <label for="concept-title">Concept</label>
+      <input id="concept-title" name="conceptTitle" required maxlength="90">
+      <label for="concept-body">Explanation</label>
+      <textarea id="concept-body" name="body" required maxlength="20000" rows="7"></textarea>
+      <div id="prerequisite-field">
+        <label for="concept-prerequisite">Builds on</label>
+        <select id="concept-prerequisite" name="prerequisite"></select>
+      </div>
+      <div id="question-field">
+        <label for="concept-question">Question that leads here</label>
+        <input id="concept-question" name="question" maxlength="200">
+      </div>
+      <details>
+        <summary>Source</summary>
+        <label for="concept-source">Link</label>
+        <div class="inline"><input id="concept-source" name="source" type="url"><button type="button" id="import-source">Import</button></div>
+        <label for="source-excerpt">Passage</label>
+        <textarea id="source-excerpt" rows="4" maxlength="16000"></textarea>
+      </details>
+      <button class="primary" type="submit">Add concept</button>
+      <p id="form-status" role="status"></p>
+    </form>
+    <div>
+      <div class="map-title">
+        <input id="map-topic" form="map-form" name="topic" required maxlength="100" aria-label="Topic" placeholder="Untitled topic">
+        <select id="map-subject" form="map-form" name="subject" aria-label="Subject">
           <option value="biology">Biology</option>
           <option value="mathematics">Mathematics</option>
         </select>
-        <h3 class="form-step">2 · Add one concept at a time</h3>
-        <label for="concept-title">Concept name *</label>
-        <input id="concept-title" name="conceptTitle" required maxlength="90" placeholder="Oxygen partial pressure">
-        <label for="concept-body">What should a student understand? *</label>
-        <textarea id="concept-body" name="body" required maxlength="20000" rows="6" placeholder="State the facts first, then show how they connect."></textarea>
-        <label for="source-excerpt">Source passage for AI (optional)</label><textarea id="source-excerpt" rows="4" maxlength="16000" placeholder="Paste the relevant text from your source."></textarea>
-        <label for="concept-prerequisite">Must understand first</label>
-        <select id="concept-prerequisite" name="prerequisite">
-          <option value="">None · starting concept</option>
-        </select>
-        <label for="concept-question">Question leading here</label>
-        <input id="concept-question" name="question" maxlength="200" placeholder="What causes oxygen to cross into blood?">
-        <label for="concept-source">Source link (optional)</label>
-        <input id="concept-source" name="source" type="url" placeholder="https://…"><button type="button" id="import-source">Read source link</button>
-        <button class="btn-primary" type="submit">Add concept to map →</button>
-        <p id="form-status" role="status" class="form-status"></p>
-      </form>
-
-      <div class="panel draft-panel">
-        <div class="draft-panel__head">
-          <div>
-            <h3 class="form-step">3 · Inspect your map</h3>
-            <p id="draft-summary" class="tree-summary">Your first concept will appear here.</p>
-          </div>
-          <button id="preview-draft" type="button" class="btn-ghost">Preview as student →</button>
-        </div>
-        <div id="draft-tree" class="skill-tree"></div>
-        <p class="panel-footnote">Saved in this browser. A professor must review content before real students use it.</p>
       </div>
-
-    </div><!-- /author-grid -->
-
-  </section><!-- /professor-view -->
-
-  <!-- ── STUDENT PREVIEW ──────────────────────────────────────── -->
-  <section id="student-view" hidden>
-    <div class="page-rule">
-      <div class="page-rule__left">
-        <p class="kicker">STUDENT PREVIEW</p>
-        <h1 class="page-title" id="preview-title">Your authored path</h1>
-        <p class="page-sub">Open each concept and follow the prerequisite trail. This preview reads your local draft.</p>
-      </div>
-      <div class="page-rule__right">
-        <button id="back-to-editor" type="button" class="btn-ghost">← Back to professor</button>
-      </div>
+      <div id="draft-tree" class="skill-tree"></div>
     </div>
-    <div class="panel">
-      <div id="preview-tree" class="skill-tree"></div>
-      <article id="preview-content" class="preview-content" aria-live="polite">Select a concept to read it.</article>
-    </div>
+  </section>
+
+  <section id="preview-view" class="preview" hidden>
+    <h1 id="preview-title"></h1>
+    <div id="preview-tree" class="skill-tree"></div>
+    <article id="preview-content" aria-live="polite"></article>
   </section>
 
 </main>
