@@ -2,6 +2,9 @@ import {mountHeart} from './heart.js';
 let stopHeart=()=>{};
 import katex from '/vendor/katex/katex.mjs';
 import {createGraph} from './graph.js';
+import {renderChecks} from './checks.js';
+import {applyAnswer} from './workflows/answer-check.js';
+import {projectChecks,projectUnderstanding} from './projections/understanding.js';
 const $=s=>document.querySelector(s),esc=v=>String(v).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
 const status=message=>{$('#app-status').textContent=message;};
 let books=[],book,concept,state={notes:[],journeys:{}},quote='',savedRange=null,mapMode=false,prior=[],chatHistory=[],controller,navBusy=false,widgetRaf=0;
@@ -22,7 +25,8 @@ async function staticApi(path,body){
  }else if(path==='/api/notes'){
   if(typeof body.quote!=='string'||!body.quote.trim()||!currentConcept.body.includes(body.quote)||typeof body.text!=='string'||!body.text.trim())throw new Error('The note must refer to this passage');
   saved.notes.push({id:crypto.randomUUID(),bookId:currentBook.id,conceptId:currentConcept.id,quote:body.quote,text:body.text,createdAt:new Date().toISOString()});
- }else throw new Error('Unknown action');
+ }else if(path==='/api/answers')applyAnswer(saved,currentBook,body);
+ else throw new Error('Unknown action');
  localStorage.setItem(stateKey,JSON.stringify(saved));return saved;
 }
 const factAnchors={
@@ -87,13 +91,13 @@ function render(){
  const objectives=book.objectives.filter(o=>o.appliedFactIds.some(id=>concept.factIds.includes(id)));
  const goals=objectives.length?objectives:[{skill:'Explain',content:concept.title}];
  const outgoing=book.connectors.filter(e=>e.sourceConceptId===concept.id);
- $('#concept-content').innerHTML=`<h1>${esc(concept.title)}</h1><div class="passage" id="passage">${paragraphs.map(p=>`<p>${passageText(p.trim())}</p>${inlineFacts(p)}${inlineWidget(p)}`).join('')}</div><section class="next-questions"><h2>Next</h2>${outgoing.map(e=>`<button class="question" data-edge="${esc(e.id)}"><strong>${esc(e.question)}</strong></button>`).join('')}</section><section class="more-about"><details><summary>Goals</summary>${goals.map(o=>`<p><b>${esc(o.skill)}.</b> ${esc(o.content)}</p>`).join('')}</details>${sourceList(concept)}</section>`;
- stopHeart();
- if(!mapMode && book.id==='cv-mechanics' && !['return','pulse'].includes(concept.id)){
-   const host=document.createElement('div');
-   $('#passage').after(host);
-   stopHeart=mountHeart(host);
- }
+ const rendered=paragraphs.map(p=>`<p>${passageText(p.trim())}</p>${inlineFacts(p)}${inlineWidget(p)}`);
+ // A concept with a prediction asks it after the opening, before the text gives the answer.
+ const predicts=book.checks?.some(c=>c.conceptId===concept.id&&c.kind==='predict');
+ const opening=predicts?rendered.shift()+'<div id="predict"></div>':'';
+ $('#concept-content').innerHTML=`<h1>${esc(concept.title)}</h1><div class="passage" id="passage">${opening}<div class="after-predict">${rendered.join('')}</div></div><div id="figure" class="after-predict"></div><div id="fresh" class="after-predict"></div><section class="next-questions after-predict"><h2>Next</h2>${outgoing.map(e=>`<button class="question" data-edge="${esc(e.id)}"><strong>${esc(e.question)}</strong></button>`).join('')}</section><section class="more-about"><details><summary>Goals</summary>${goals.map(o=>`<p><b>${esc(o.skill)}.</b> ${esc(o.content)}</p>`).join('')}</details>${sourceList(concept)}</section>`;
+ stopHeart();stopHeart=()=>{};
+ showChecks();
  const related=cs=>cs.map(c=>`<button data-concept="${esc(c.id)}">${esc(c.title)}</button>`).join('');
  const pre=book.concepts.filter(c=>concept.prerequisiteConceptIds?.includes(c.id));
  const source=f=>/^https?:/.test(f.provenance)?`<a href="${esc(f.provenance)}" target="_blank" rel="noreferrer">Source ↗</a>`:esc(f.provenance);
@@ -104,16 +108,37 @@ function render(){
    return `<details><summary>${esc(f.statement)}</summary><p>${f.kind==='axiom'?'Axiom':'Atomic knowledge'}. ${esc(f.assumptions.join(' '))}</p><p>${source(f)}</p>${related(others)}</details>`;
  }).join('')}${connection.map(p=>`<p>${esc(p.statement)}</p>`).join('')}</details>`:''}${pre.length?`<details><summary>Builds on</summary>${related(pre)}</details>`:''}`);
  if(book.id==='cv-mechanics'){
-   const flow=['return','pulse'].includes(concept.id);
-   $('.more-about').insertAdjacentHTML('beforebegin',`<a class="try" href="/lab.html#${flow?'return':concept.id==='transfer'?'transfer':'lesson'}">${flow?'Flow curves':'Prediction lab'}</a>`);
+   if(['return','pulse'].includes(concept.id))$('.more-about').insertAdjacentHTML('beforebegin','<a class="try after-predict" href="/lab.html#return">Flow curves</a>');
  }
  mountWidgets();
  $('#resources').innerHTML=book.resources.filter(r=>book.concepts.some(c=>(state.journeys[book.id]??[]).some(step=>step.conceptId===c.id)&&c.resourceIds.includes(r.id))).map(r=>`<div class="resource">${r.url&&/^https?:/.test(r.url)?`<a href="${esc(r.url)}" target="_blank" rel="noopener noreferrer">${esc(r.label)} ↗</a>`:esc(r.label)}</div>`).join('')||'<p>None yet</p>';
  $('#objectives').innerHTML=book.objectives.filter(o=>o.appliedFactIds.some(f=>concept.factIds.includes(f))).map(o=>`<div class="objective"><strong>${esc(o.skill)}</strong><p>${esc(o.content)}</p>${book.tools.filter(t=>o.requiredToolIds.includes(t.id)).map(t=>`<details class="tool"><summary>${esc(t.name)}</summary><p>${esc(t.description)}</p></details>`).join('')}</div>`).join('')||'<p>None yet</p>';
- renderNotes();const covered=seen.size||new Set((state.journeys[book.id]??[]).map(s=>s.conceptId)).size;$('#journey-count').textContent=`${covered} of ${book.concepts.length} explored`;$('#go-back').disabled=prior.length===0;graph.select(concept.id,state.journeys[book.id]??[]);
+ renderNotes();$('#go-back').disabled=prior.length===0;showProgress();
 
  $('#map-edge-list').innerHTML=book.connectors.map(e=>`<button data-edge-preview="${esc(e.id)}">${esc(e.question)}</button>`).join('');
  $('#reader').scrollTop=0;if(!mapMode)window.scrollTo(0,0);
+}
+function showProgress(){
+ const progress=projectUnderstanding(book,state),understood=[...progress.values()].filter(v=>v==='understood').length;
+ $('#journey-count').textContent=`${progress.size} of ${book.concepts.length} read${book.checks?` · ${understood} understood`:''}`;
+ graph.select(concept.id,state.journeys[book.id]??[],progress);
+}
+// Concepts whose prediction was skipped during this visit.
+const skipped=new Set();
+/** Draws this concept's questions, and holds back the explanation until its prediction is answered or skipped. */
+function showChecks(){
+ const predict=projectChecks(book,state,concept.id,'predict'),waiting=predict.some(c=>!c.answer)&&!skipped.has(concept.id);
+ $('#concept-content').classList.toggle('waiting',waiting);
+ const onAnswer=async(check,choice,reason)=>{
+  const from=concept;
+  state=await api('/api/answers',{bookId:book.id,conceptId:from.id,checkId:check.id,choice,reason});
+  if(concept!==from)return;
+  showChecks();showProgress();
+  $(check.kind==='predict'?'#predict':'#fresh').querySelector('.check:nth-child('+(projectChecks(book,state,from.id,check.kind).findIndex(c=>c.check.id===check.id)+1)+')')?.focus({preventScroll:true});
+ };
+ if($('#predict'))renderChecks($('#predict'),predict,{onAnswer,...(waiting?{onSkip:()=>{skipped.add(concept.id);showChecks();}}:{})});
+ renderChecks($('#fresh'),projectChecks(book,state,concept.id,'fresh'),{onAnswer});
+ if(!waiting&&!mapMode&&book.id==='cv-mechanics'&&!['return','pulse'].includes(concept.id)&&!$('#figure').childElementCount)stopHeart=mountHeart($('#figure'));
 }
 function renderNotes(){const notes=state.notes.filter(n=>n.bookId===book.id&&n.conceptId===concept.id);$('#note-count').textContent=notes.length;$('#saved-notes').innerHTML=notes.map(n=>`<div class="note-card"><blockquote>${esc(n.quote)}</blockquote><p>${esc(n.text)}</p></div>`).join('')||'<p>None yet</p>';restoreHighlights(notes);}
 function restoreHighlights(notes){
@@ -121,7 +146,7 @@ function restoreHighlights(notes){
  for(const mark of root.querySelectorAll('mark'))mark.replaceWith(...mark.childNodes);root.normalize();
  for(const note of notes){
   const walker=document.createTreeWalker(root,NodeFilter.SHOW_TEXT);const nodes=[];let full='',node;
-  while((node=walker.nextNode())){if(node.parentElement?.closest('mark'))continue;nodes.push({node,start:full.length});full+=node.textContent;}
+  while((node=walker.nextNode())){if(node.parentElement?.closest('mark,#predict'))continue;nodes.push({node,start:full.length});full+=node.textContent;}
   const index=full.indexOf(note.quote);if(index<0)continue;const end=index+note.quote.length;
   const first=nodes.find(n=>index>=n.start&&index<n.start+n.node.length),last=nodes.find(n=>end>n.start&&end<=n.start+n.node.length);if(!first||!last)continue;
   try{const range=document.createRange();range.setStart(first.node,index-first.start);range.setEnd(last.node,end-last.start);const mark=document.createElement('mark');mark.append(range.extractContents());range.insertNode(mark);mark.tabIndex=0;mark.setAttribute('role','button');mark.setAttribute('aria-label','Open saved note');const open=()=>{resetProfessorComposer();$('#note-quote').textContent=note.quote;$('#note-input').value=note.text;$('#note-input').readOnly=true;$('#save-note').hidden=true;quote=note.quote;$('#note-floater').hidden=false;};mark.onclick=open;mark.onkeydown=e=>{if(e.key==='Enter'||e.key===' '){e.preventDefault();open();}};}catch{}
@@ -130,7 +155,7 @@ function restoreHighlights(notes){
 document.addEventListener('click',e=>{const b=e.target.closest('[data-book]');if(b){if(innerWidth<=800)setLibrary(false);loadBook(b.dataset.book).then(()=>setMap(true));return;}const edge=e.target.closest('[data-edge]');if(edge){const conn=book.connectors.find(c=>c.id===edge.dataset.edge);if(conn)navigate(conn.destinationConceptId,conn.id);return;}const c=e.target.closest('[data-concept]');if(c)navigate(c.dataset.concept);});
 $('#map-toggle').onclick=()=>mapMode?navigate(concept.id):setMap(true);$('#reset-map').onclick=()=>{graph.resetView();closeMenus();};$('#motion-toggle').onclick=e=>{const button=e.currentTarget,paused=button.getAttribute('aria-pressed')==='false';graph.setPaused(paused);button.setAttribute('aria-pressed',String(paused));button.textContent=paused?'Resume motion':'Pause motion';closeMenus();};
 $('#go-back').onclick=()=>{closeMenus();const id=prior.pop();if(id)navigate(id,undefined,false);};
-function showSelection(){const s=getSelection(),passage=$('#passage');if(!s||s.isCollapsed||!passage?.contains(s.anchorNode)||!passage.contains(s.focusNode)){hideSelection();return;}quote=s.toString().trim();if(!quote){hideSelection();return;}savedRange=s.getRangeAt(0).cloneRange();const r=savedRange.getBoundingClientRect();const toolbar=$('#selection-tools');toolbar.hidden=false;const width=toolbar.getBoundingClientRect().width;toolbar.style.left=Math.max(8,Math.min(innerWidth-width-8,r.left+r.width/2-width/2))+'px';toolbar.style.top=Math.max(8,r.top-48)+'px';}
+function showSelection(){const s=getSelection(),passage=$('#passage');if(!s||s.isCollapsed||!passage?.contains(s.anchorNode)||!passage.contains(s.focusNode)){hideSelection();return;}quote=s.toString().trim();if(!quote){hideSelection();return;}savedRange=s.getRangeAt(0).cloneRange();if($('#predict')&&savedRange.intersectsNode($('#predict'))){hideSelection();return;}const r=savedRange.getBoundingClientRect();const toolbar=$('#selection-tools');toolbar.hidden=false;const width=toolbar.getBoundingClientRect().width;toolbar.style.left=Math.max(8,Math.min(innerWidth-width-8,r.left+r.width/2-width/2))+'px';toolbar.style.top=Math.max(8,r.top-48)+'px';}
 document.addEventListener('pointerup',e=>{if(e.target.closest('.selection-tools,#note-floater,#chat-overlay'))return;setTimeout(showSelection,0);});document.addEventListener('keyup',e=>{if(e.key==='Shift'||e.key.startsWith('Arrow'))showSelection();if(e.key==='Escape'){if(closeMenus())return;hideSelection();$('#note-floater').hidden=true;closeChat();}});document.addEventListener('scroll',hideSelection,true);
 $('#selection-note').onpointerdown=e=>e.preventDefault();$('#selection-note').onclick=()=>{resetProfessorComposer();hideSelection();$('#note-input').readOnly=false;$('#save-note').hidden=false;$('#note-quote').textContent=quote;$('#note-floater').hidden=false;$('#note-input').value='';$('#note-status').textContent='';$('#note-input').focus();};$('#close-note').onclick=()=>{$('#note-floater').hidden=true;$('#reader').focus();};
 $('#save-note').onclick=async()=>{const text=$('#note-input').value.trim();if(!text){$('#note-status').textContent='Write a note first.';return;}$('#save-note').disabled=true;try{state=await api('/api/notes',{bookId:book.id,conceptId:concept.id,quote,text});renderNotes();$('#note-floater').hidden=true;status('Saved.');}catch(error){$('#note-status').textContent=error.message;}finally{$('#save-note').disabled=false;}};

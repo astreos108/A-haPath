@@ -11,6 +11,7 @@ import {
 } from "../core/identifiers.ts";
 import type { Textbook } from "../domain/textbook.ts";
 import { cases, refs } from "../domain/cardio.ts";
+import { cardiovascularChecks } from "./cardiovascular-checks.ts";
 const facts: [string, string, string, number][] = [
   [
     "gradient",
@@ -214,6 +215,7 @@ export const cardiovascular: Textbook = {
     sourceConceptId: conceptId(a),
     destinationConceptId: conceptId(b),
   })),
+  checks: cardiovascularChecks,
   principles: [
     {
       id: principleId("valves"),

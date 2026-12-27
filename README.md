@@ -13,7 +13,9 @@ npm run preview
 
 Open http://localhost:4173, including in T3’s side browser.
 
-Student sign-in is **student / explore**. Open Biology or Mathematics and select a dot to read that concept. The toolbar opens the library, the map, Ask and search (Cmd/Ctrl+K). Hollow dots are unopened, filled dots are explored, and a ring marks where you are. Arrows show prerequisites. **Your path** numbers concepts in the order you discovered them. Drag empty space to rotate, drag a dot to move it, or pause the motion.
+Student sign-in is **student / explore**. Open Biology or Mathematics and select a dot to read that concept. The toolbar opens the library, the map, Ask and search (Cmd/Ctrl+K). Hollow dots are unopened, gray dots are read, and a ring marks where you are. Arrows show prerequisites. **Your path** numbers concepts in the order you discovered them. Drag empty space to rotate, drag a dot to move it, or pause the motion.
+
+In the cardiovascular book each concept asks for a prediction before its explanation and a new case after it. A dot turns gray once read and black once a new case is answered correctly. Answers and reasons appear in Professor studio under **Cardiovascular**. The questions in `src/fixtures/cardiovascular-checks.ts` are drafts awaiting instructor review.
 
 ## Ask a question
 

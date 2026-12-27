@@ -62,7 +62,6 @@ export function render(): string {
   <button id="reset-map">Reset map</button>
   <button id="motion-toggle" aria-pressed="false">Pause motion</button>
   <hr>
-  <a href="/lab.html">Loop lab</a>
   <a href="/classroom.html">Professor studio</a>
 </div>
 

@@ -45,6 +45,14 @@ summary::-webkit-details-marker{display:none}
 summary::after{content:"";width:6px;height:6px;margin:-3px 4px 0 auto;border:solid var(--muted);border-width:0 1.4px 1.4px 0;transform:rotate(45deg)}
 [open]>summary::after{margin-top:3px;transform:rotate(225deg)}
 #visits{margin:12px 0 4px;padding-left:22px}
+.answers-heading{display:flex;align-items:center;justify-content:space-between;min-height:32px;margin-top:10px}
+.answers-heading h2{margin:0;font-size:15px;font-weight:600;color:var(--ink)}
+.answers-heading button{height:32px;padding:0 14px;border-radius:16px;font-size:13px;background:var(--fill)}
+#answers{list-style:none;margin:8px 0 28px;padding:0}
+#answers li{padding:18px 0;border-top:1px solid var(--line)}
+#answers p{margin:0 0 6px;max-width:680px}
+#answers strong{color:var(--ink);font-weight:600}
+#answers blockquote{margin:10px 0 0;padding-left:12px;border-left:2px solid var(--fill-strong);color:var(--text);overflow-wrap:anywhere}
 #question-count{color:var(--muted)}
 #questions{list-style:none;margin:32px 0 0;padding:0}
 #questions li{padding:20px 0;border-top:1px solid var(--line)}
@@ -101,6 +109,7 @@ form details[open] summary{margin-bottom:14px}
 @media(max-width:860px){
   .toolbar{grid-template-columns:auto 1fr;padding:10px}
   .toolbar nav{justify-self:end}
+  #subject-switch button{padding:0 11px}
   .toolbar-end{grid-column:1/-1;justify-content:center}
   main{padding:28px 22px 80px}
   .split{grid-template-columns:minmax(0,1fr);gap:36px}

@@ -129,6 +129,39 @@ export interface Principle {
 }
 
 // ---------------------------------------------------------------------------
+// Checks
+// ---------------------------------------------------------------------------
+
+/** One left ventricular beat: volumes in mL, pressures in mmHg. */
+export interface PressureVolumeLoop {
+  readonly edv: number;
+  readonly esv: number;
+  readonly open: number;
+  readonly end: number;
+  readonly fill: number;
+}
+
+/**
+ * A question the learner answers inside a concept.
+ *
+ * "predict" is asked before the explanation. "fresh" is a new case asked after
+ * it; only a fresh case can show that the learner understood the concept.
+ */
+export interface Check {
+  readonly id: string;
+  readonly conceptId: ConceptId;
+  readonly kind: "predict" | "fresh";
+  readonly prompt: string;
+  readonly choices: readonly string[];
+  /** Index of the correct choice. */
+  readonly correct: number;
+  readonly explanation: string;
+  readonly reviewStatus: ReviewStatus;
+  /** Drawn against a baseline beat: with the prompt, or once answered. */
+  readonly figure?: PressureVolumeLoop & { readonly show: "before" | "after" };
+}
+
+// ---------------------------------------------------------------------------
 // Textbook
 // ---------------------------------------------------------------------------
 
@@ -151,6 +184,8 @@ export interface Textbook {
   readonly objectives: readonly Objective[];
   readonly topics: readonly Topic[];
   readonly principles: readonly Principle[];
+  /** In the order they are asked within each concept. */
+  readonly checks?: readonly Check[];
 }
 
 // ---------------------------------------------------------------------------
@@ -169,7 +204,8 @@ export type ValidationIssueKind =
   | "objectiveDanglingTool"
   | "danglingTopicConcept"
   | "danglingPrincipleReference"
-  | "invalidPrerequisite";
+  | "invalidPrerequisite"
+  | "invalidCheck";
 
 export interface ValidationIssue {
   readonly kind: ValidationIssueKind;
@@ -391,6 +427,20 @@ export function validateTextbook(textbook: Textbook): ValidationIssue[] {
   for (const topic of textbook.topics) {
     for (const id of topic.conceptIds) {
       if (!conceptIds.has(id)) issues.push({ kind: "danglingTopicConcept", message: `Topic references unknown concept "${id}".`, ids: [topic.id, id] });
+    }
+  }
+  const checkIds = new Set<string>();
+  for (const check of textbook.checks ?? []) {
+    if (checkIds.has(check.id)) {
+      issues.push({ kind: "duplicateId", message: `Duplicate check ID "${check.id}".`, ids: [check.id] });
+    }
+    checkIds.add(check.id);
+    if (!conceptIds.has(check.conceptId)) {
+      issues.push({ kind: "invalidCheck", message: `Check "${check.id}" references unknown concept "${check.conceptId}".`, ids: [check.id, check.conceptId] });
+    }
+    if (!check.prompt.trim() || !check.explanation.trim() || check.choices.length < 2 ||
+        new Set(check.choices).size !== check.choices.length || check.choices[check.correct] === undefined) {
+      issues.push({ kind: "invalidCheck", message: `Check "${check.id}" needs a prompt, an explanation, distinct choices and a correct choice.`, ids: [check.id] });
     }
   }
   return issues;

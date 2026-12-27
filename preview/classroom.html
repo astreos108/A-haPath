@@ -22,6 +22,7 @@
     <div class="pill" id="subject-switch" role="group" aria-label="Subject">
       <button id="biology-tab" type="button" aria-pressed="true">Biology</button>
       <button id="mathematics-tab" type="button" aria-pressed="false">Mathematics</button>
+      <button id="cardiovascular-tab" type="button" aria-pressed="false">Cardiovascular</button>
     </div>
     <div class="pill" id="build-actions" hidden>
       <button id="reset-draft" type="button">New</button>
@@ -34,19 +35,23 @@
 
   <section id="students-view" class="split students">
     <aside aria-label="Students">
-      <h2 class="label">Sample students</h2>
+      <h2 class="label" id="roster-label">Sample students</h2>
       <div id="student-list" class="roster"></div>
     </aside>
     <div>
       <h1 id="student-name"></h1>
       <div id="skill-tree" class="skill-tree" aria-label="Concepts and prerequisites" role="list"></div>
       <dl class="legend">
-        <div><dt data-state="demonstrated"></dt><dd>Demonstrated</dd></div>
-        <div><dt data-state="explored"></dt><dd>Explored</dd></div>
+        <div><dt data-state="demonstrated"></dt><dd>Understood</dd></div>
+        <div><dt data-state="explored"></dt><dd>Read</dd></div>
         <div><dt data-state="ready"></dt><dd>Not started</dd></div>
       </dl>
       <p id="node-detail" aria-live="polite"></p>
-      <details><summary>Visits</summary><ol id="visits"></ol></details>
+      <section id="answers-section" hidden>
+        <div class="answers-heading"><h2>Answers</h2><button id="all-answers" type="button" hidden>Show all</button></div>
+        <ol id="answers"></ol>
+      </section>
+      <details id="visits-section"><summary>Visits</summary><ol id="visits"></ol></details>
     </div>
   </section>
 

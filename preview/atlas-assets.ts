@@ -5,6 +5,8 @@ export const modules = [
   "projections/heart-cycle",
   "domain/cardio",
   "workflows/cardio",
+  "workflows/answer-check",
+  "projections/understanding",
 ];
 export async function moduleSource(name: string) {
   return stripTypeScriptTypes(

@@ -9,12 +9,13 @@ import { biologyFoundations,mathFoundations } from '../src/fixtures/foundations.
 import { render } from './render.ts';
 import {LearnerStore} from '../src/adapters/file-learner-repository.ts';
 import {recordJourney} from '../src/workflows/record-journey.ts';
+import {answerCheck} from '../src/workflows/answer-check.ts';
 import {saveNote} from '../src/workflows/save-note.ts';
 import {askConcept} from '../src/workflows/ask-concept.ts';
 import { OpenAIGuidanceProvider } from '../src/adapters/openai-guidance-provider.ts';
 import type { GuidanceProvider } from '../src/contracts/guidance-provider.ts';
 const books=[biologyFoundations,mathFoundations,cardiovascular];
-const assets=new Map(['lab.html','heart.js','heart-model.js','heart.bin','heart.css','atlas.css','atlas.js','local-qa.js','role.js','styles.css','client.js','graph.js','classroom.css','classroom.js','classroom.html'].map(file=>['/'+file,{url:new URL(file,import.meta.url),type:file.endsWith('.bin')?'application/octet-stream':file.endsWith('.css')?'text/css':file.endsWith('.html')?'text/html':'text/javascript'}]));
+const assets=new Map(['lab.html','checks.js','heart.js','heart-model.js','heart.bin','heart.css','atlas.css','atlas.js','local-qa.js','role.js','styles.css','client.js','graph.js','classroom.css','classroom.js','classroom.html'].map(file=>['/'+file,{url:new URL(file,import.meta.url),type:file.endsWith('.bin')?'application/octet-stream':file.endsWith('.css')?'text/css':file.endsWith('.html')?'text/html':'text/javascript'}]));
 for(const file of ['three.module.js','three.core.js'])assets.set('/vendor/'+file,{url:new URL('../node_modules/three/build/'+file,import.meta.url),type:'text/javascript'});
 for(const file of ['katex.mjs','katex.min.css'])assets.set('/vendor/katex/'+file,{url:new URL('../node_modules/katex/dist/'+file,import.meta.url),type:file.endsWith('.bin')?'application/octet-stream':file.endsWith('.css')?'text/css':file.endsWith('.html')?'text/html':'text/javascript'});
 for(const file of await readdir(new URL('../node_modules/katex/dist/fonts/',import.meta.url)))assets.set('/vendor/katex/fonts/'+file,{url:new URL('../node_modules/katex/dist/fonts/'+file,import.meta.url),type:file.endsWith('.woff2')?'font/woff2':'font/woff'});
@@ -44,10 +45,11 @@ export function makeServer(provider?:GuidanceProvider,learnerStore=store){return
   if(url.pathname==='/api/textbooks'&&req.method==='GET'){send(200,books);return;}
   if(url.pathname==='/api/state'&&req.method==='GET'){send(200,await learnerStore.read(session));return;}
   if(url.pathname==='/api/health'&&req.method==='GET'){send(200,{ok:true,aiConfigured:!!provider,books:books.length});return;}
-  if(!['/api/journey','/api/notes','/api/ask'].includes(url.pathname)||req.method!=='POST'){send(404,{error:'Not found'});return;}
+  if(!['/api/journey','/api/notes','/api/answers','/api/ask'].includes(url.pathname)||req.method!=='POST'){send(404,{error:'Not found'});return;}
   const input=await body(req);const book=books.find(b=>b.id===field(input,'bookId',120));if(!book)throw new Error('Unknown textbook');const conceptId=field(input,'conceptId',120);const concept=book.concepts.find(c=>c.id===conceptId);if(!concept)throw new Error('Unknown concept');
   if(url.pathname==='/api/journey'){const viaConnectorId=field(input,'viaConnectorId',120,true);const result=await recordJourney(learnerStore,session!,book,{conceptId,...(viaConnectorId?{viaConnectorId}:{})});send(200,result);return;}
   if(url.pathname==='/api/notes'){const quote=field(input,'quote',5000),text=field(input,'text',5000);const result=await saveNote(learnerStore,session!,book,{id:randomUUID(),bookId:book.id,conceptId,quote,text,createdAt:new Date().toISOString()});send(200,result);return;}
+  if(url.pathname==='/api/answers'){const result=await answerCheck(learnerStore,session!,book,{conceptId,checkId:field(input,'checkId',120),choice:typeof input.choice==='number'?input.choice:-1,reason:field(input,'reason',2000)});send(200,result);return;}
   if(!provider){send(503,{error:'Ask is waiting for secure OpenAI key setup. Your notes and concept map work independently.'});return;}
   const rate=requests.get(session!)??{count:0,at:Date.now()};if(Date.now()-rate.at>60000){rate.count=0;rate.at=Date.now();}if(rate.count>=8){send(429,{error:'Please wait a minute before asking more questions.'});return;}rate.count++;requests.set(session!,rate);if(requests.size>1000)for(const [key,value]of requests)if(Date.now()-value.at>60000)requests.delete(key);
   const question=field(input,'question',2000),quote=field(input,'quote',5000,true);if(quote&&!concept.body.includes(quote))throw new Error('Invalid selected passage');const rawHistory=input.history??[];if(!Array.isArray(rawHistory)||rawHistory.length>8)throw new Error('Invalid chat history');const history=rawHistory.map(item=>{if(!item||typeof item!=='object'||!['user','assistant'].includes(item.role)||typeof item.content!=='string'||item.content.length>5000)throw new Error('Invalid chat message');return {role:item.role as 'user'|'assistant',content:item.content};});
